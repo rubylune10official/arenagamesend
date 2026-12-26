@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "arenagames-f7f47",
+  "private_key_id": "86d93cb77e4770b0f7ff716ae13478a9b0345226",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDL0CCqmYy0CpRX\ngpyPh6v5X0Cw5XugVeizNNhP1THqzlDZDDABfvlhiO/geH3VtoiPLCyUfYpEAcBX\nA3xqZe9iN0zOhwolccePhdjZNK7pPmH60T5NASJQkwwjGcje4miFRvvepLKjO1z0\nRsrfvielhPeORGSAD2hFprepiOiZsIkli7GYqTjfAif19/BTZsFTYgEXTN1+rv4X\nkF+/BIY/v0uEHIgeIAsstXsQseQAIGboNycUebXCvXKythAevHRuwuk0fRMGFElZ\n0yWwYnq45mTkEcTfA9OCTTOk+HwFbM00HKxcW0i4dYysh0C1ODVpLZHZTE39TL5u\ndXy0jbgvAgMBAAECggEADRZB+rezBV6GiZtNPUQgwqRJ+Ec2qc7KYIjHTlJUtbc7\nZsHLFVWCDYVoTblpmb7yRCs5zkEaDzrY5F1zcDY3vvk+Y9E0/BQzFGAA/WrOGROp\n4UaX9wQtyrmzy6SHYD8ZJ1xYUO1cu8bUiv+UCEuNVSoAEVu1OP8u8AYAALwAn4RN\nPH/wL7kYH8hS8s4OWNKSG+665PhGDqOL5KttAHvg0QPH2E+jOKpmeO1OyCCiHrWt\nz1vrywyuOsH5yWbAYltDsX/HmyZmDgsCsooVkM8ecQ0T0epK/3r5Vvfb56jvbSe4\ndJVcSR3x0hov0R/WLuhQFrZdE5rbBI0Y1UyYDN5kSQKBgQDkdyB8oMODoG8ere/N\n1Z+91OtFE4L9OFYQ6w99DWNTAVcy4TAgs9/8nX/XUYIwZ7DNzMrpjhZqlsL76h1t\n8A9sG0xazuDGPS2JHVspkOm7S+OBYTPUSukoJW/zPodkVij/WLNY8NDOe4jSOFrY\nbEE5h3dQLTuAQ5UMvxTiXud8CQKBgQDkYGYI6ibpQUOsnPIdGtDC6xz2x0yTlBZH\n390PG7Yb3A1hf/xHmcOu7bfxloYfIRd380IdFPbcNDqr8y2B8Z6uyumY5SOIJGG4\n+UAKoNL62bNLjue9RMShaOW3GLIEfGikgHcsb9s1R5nEBCiOXMlrXmeKN/z5cMAO\nQB3BXz6QdwKBgApTYAKB+ZQvYhZO4jG5X/jicKe0lA0ByNIG7bJHMqADxX8lMlmo\nB42RSL/gjTPG2/TRNrKLm3PB0Jo2IJJhcTD/otnP09Th2vcBfqdIR2gRq/yi+ga0\nRAlud7rUrqXYRw4TYje42pcaejqWFXUGn4QMHVZgVPodE9V5pWX9yBSRAoGBAI/u\nkWAc8tkfYN9xKsZdGCVAuMhvYzu/oSs7U78p3+Q/E8/XMdCOgF3HRJ7mFzGXUYsv\nrQNXKx4tbKziXlP/S9st13udLn+nLk++BzarlUyz1+RO9I68wJBZ5C05Szi4j9rd\nfD5tYOJ7ddWsKUNQB0G8BdV+49jxzpksn5Q3yt6RAoGBAJKdstXUp45VK/Mh2AbP\nCazPpzAAEljkvPRU5BehvG/hBTg/6hzpa/xIq1+OERRcmM8MQDCt7EITmpLYkdFm\nGzyxiZU7bGLejl3NFvXfZsg5lJfMcj+dWVL0NQp0g08UB6ByzPN77IvoaDdOwCiJ\nEhZXZyOVpjNlVFv7YXhXwFPD\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-fbsvc@arenagames-f7f47.iam.gserviceaccount.com",
+  "client_id": "114928147919207889101",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40arenagames-f7f47.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
