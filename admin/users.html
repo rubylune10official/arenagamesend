@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users &amp; Premium Management | Arena Games Admin</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .prem-badge {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #fff;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .timer-text {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem;
+            color: var(--accent-blue);
+            margin-top: 4px;
+            display: block;
+        }
+
+        .plan-select {
+            background: var(--bg-primary);
+            color: #fff;
+            border: 1px solid var(--border-color);
+            padding: 0.42rem 0.55rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-prem-on {
+            background: var(--accent-green);
+            color: #fff;
+            border: none;
+            padding: 0.44rem 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .btn-prem-on:hover {
+            background: #16a34a;
+        }
+
+        .btn-prem-off {
+            background: var(--accent-red);
+            color: #fff;
+            border: none;
+            padding: 0.44rem 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .btn-prem-off:hover {
+            background: #dc2626;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 0.65rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .search-bar input {
+            flex: 1 1 200px;
+            min-width: 0;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.65rem 0.95rem;
+            color: #fff;
+            font-size: 0.9rem;
+            border-radius: var(--radius-sm);
+            outline: none;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .search-bar button {
+            background: var(--accent-primary);
+            color: #fff;
+            border: none;
+            padding: 0.65rem 1.2rem;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .search-bar button:hover {
+            background: var(--accent-hover);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+        <header class="mobile-topbar">
+            <button class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
+            <div class="mobile-topbar-title">USERS &amp; PREMIUM</div>
+            <div style="width: 38px;"></div>
+        </header>
+
+        <aside class="sidebar" id="appSidebar">
+            <div class="logo">
+                <span>ARENA GAMES</span>
+                <button class="sidebar-close-btn" onclick="toggleSidebar(false)"
+                    aria-label="Close menu">&times;</button>
+            </div>
+            <nav>
+                <a href="dashboard.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Messages
+                </a>
+                <a href="stories.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    Stories
+                </a>
+                <a href="profiles.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    Personas
+                </a>
+                <a href="notifications.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    Notifications
+                </a>
+                <a href="truth-dare.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon
+                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                    T&amp;D Bank
+                </a>
+                <a href="channels.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                    </svg>
+                    Channels
+                </a>
+                <a href="users.html" class="active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    Users
+                </a>
+                <a href="#" class="logout-link" onclick="logout()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <main class="content-area">
+            <header class="persona-bar">
+                <h2>Registered Players &amp; Premium Control</h2>
+            </header>
+
+            <div class="page-body">
+                <section class="table-container">
+                    <h3>User Directory</h3>
+
+                    <!-- Search Filter -->
+                    <div class="search-bar">
+                        <input type="text" id="searchInput" placeholder="Search by username..."
+                            onkeyup="if(event.key==='Enter') loadUsers()" />
+                        <button onclick="loadUsers()">Search</button>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Premium Status &amp; Timer</th>
+                                    <th>Manage Premium</th>
+                                    <th>Account Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/auth-guard.js"></script>
+    <script>
+        let usersList = [];
+
+        async function loadUsers() {
+            const search = document.getElementById('searchInput').value.trim();
+            const url = search ? `/api/users?search=${encodeURIComponent(search)}` : '/api/users';
+
+            const res = await adminFetch(url);
+            if (!res || !res.ok) return;
+            usersList = await res.json();
+            renderUsersTable();
+        }
+
+        function formatRemainingTime(expiresAt) {
+            if (!expiresAt) return '';
+            const diff = expiresAt - Date.now();
+            if (diff <= 0) return 'Expired';
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diff / (1000 * 60)) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+            return `${days}d ${hours}h ${mins}m ${secs}s left`;
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+
+            if (usersList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8;">No registered users found.</td></tr>';
+                return;
+            }
+
+            const planLabels = {
+                '1_day': '1 Day',
+                '1_week': '1 Week',
+                '1_month': '1 Month',
+                '1_year': '1 Year'
+            };
+
+            tbody.innerHTML = usersList.map(u => {
+                const isPrem = u.is_premium === 1 && u.premium_expires_at > Date.now();
+
+                return `
+          <tr>
+            <td>#${u.id}</td>
+            <td>
+              <strong>@${u.username}</strong><br/>
+              <span class="badge ${u.status}" style="margin-top:4px;">${u.status}</span>
+            </td>
+            <td>
+              ${isPrem
+                        ? `<span class="prem-badge">👑 PREMIUM (${planLabels[u.premium_plan] || 'Active'})</span>
+                   <span class="timer-text" data-expires="${u.premium_expires_at}">${formatRemainingTime(u.premium_expires_at)}</span>`
+                        : `<span style="color:#94a3b8;">Free User (Ads Enabled)</span>`
+                    }
+            </td>
+            <td>
+              ${isPrem
+                        ? `<button class="btn-prem-off" onclick="setPremium(${u.id}, 'deactivate')">Turn OFF</button>`
+                        : `<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                     <select id="plan-${u.id}" class="plan-select">
+                       <option value="1_day">1 Day</option>
+                       <option value="1_week">1 Week</option>
+                       <option value="1_month" selected>1 Month</option>
+                       <option value="1_year">1 Year</option>
+                     </select>
+                     <button class="btn-prem-on" onclick="setPremium(${u.id}, 'activate')">Turn ON</button>
+                   </div>`
+                    }
+            </td>
+            <td>
+              <button onclick="toggleBlock(${u.id})" class="btn-sm btn-toggle">
+                ${u.status === 'active' ? 'Block User' : 'Unblock User'}
+              </button>
+            </td>
+          </tr>
+        `;
+            }).join('');
+        }
+
+        async function setPremium(userId, action) {
+            const planSelect = document.getElementById(`plan-${userId}`);
+            const plan = planSelect ? planSelect.value : '1_month';
+
+            const res = await adminFetch(`/api/users/${userId}/premium`, {
+                method: 'PUT',
+                body: JSON.stringify({ action, plan })
+            });
+
+            if (res && res.ok) {
+                loadUsers();
+            } else {
+                const err = await res.json();
+                alert('Error updating premium: ' + (err.error || 'Unknown error'));
+            }
+        }
+
+        async function toggleBlock(id) {
+            await adminFetch(`/api/users/${id}/toggle-block`, { method: 'PUT' });
+            loadUsers();
+        }
+
+        // Live countdown ticker updating every second
+        setInterval(() => {
+            document.querySelectorAll('.timer-text').forEach(el => {
+                const exp = parseInt(el.getAttribute('data-expires'));
+                const formatted = formatRemainingTime(exp);
+                el.innerText = formatted;
+                if (formatted === 'Expired') {
+                    loadUsers();
+                }
+            });
+        }, 1000);
+
+        window.onload = loadUsers;
+    </script>
+</body>
+
+</html>

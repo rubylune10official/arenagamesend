@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truth &amp; Dare Bank | Arena Games Admin</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <header class="mobile-topbar">
+            <button class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
+            <div class="mobile-topbar-title">TRUTH &amp; DARE</div>
+            <div style="width: 38px;"></div>
+        </header>
+
+        <aside class="sidebar" id="appSidebar">
+            <div class="logo">
+                <span>ARENA GAMES</span>
+                <button class="sidebar-close-btn" onclick="toggleSidebar(false)"
+                    aria-label="Close menu">&times;</button>
+            </div>
+            <nav>
+                <a href="dashboard.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Messages
+                </a>
+                <a href="stories.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    Stories
+                </a>
+                <a href="profiles.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    Personas
+                </a>
+                <a href="notifications.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    Notifications
+                </a>
+                <a href="truth-dare.html" class="active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon
+                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                    T&amp;D Bank
+                </a>
+                <a href="channels.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                    </svg>
+                    Channels
+                </a>
+                <a href="users.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    Users
+                </a>
+                <a href="#" class="logout-link" onclick="logout()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <main class="content-area">
+            <header class="persona-bar">
+                <h2>Truth &amp; Dare Question Bank</h2>
+            </header>
+
+            <div class="page-body">
+                <!-- Add Question Form -->
+                <section class="form-card">
+                    <h3>Publish New Truth Question or Dare Challenge</h3>
+                    <form id="addQuestionForm" onsubmit="addQuestion(event)">
+                        <div class="form-row">
+                            <input type="text" id="qText" placeholder="Enter Truth question or Dare challenge..."
+                                required />
+                            <select id="qCategory" style="flex: 0 1 180px;">
+                                <option value="truth">Truth</option>
+                                <option value="dare">Dare</option>
+                            </select>
+                        </div>
+                        <button type="submit">Publish Question</button>
+                    </form>
+                </section>
+
+                <!-- Question Bank Table -->
+                <section class="table-container">
+                    <h3>Saved Questions &amp; Challenges</h3>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Question / Challenge</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="questionsBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/auth-guard.js"></script>
+    <script>
+        async function loadQuestions() {
+            const res = await adminFetch('/api/truth-dare/questions');
+            if (!res || !res.ok) return;
+            const questions = await res.json();
+
+            document.getElementById('questionsBody').innerHTML = questions.map(q => `
+        <tr>
+          <td><span class="badge ${q.category}">${q.category}</span></td>
+          <td>${q.question_text}</td>
+          <td><span class="badge ${q.status}">${q.status}</span></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button onclick="toggleStatus(${q.id}, '${q.status}')" class="btn-sm btn-toggle">
+                ${q.status === 'active' ? 'Deactivate' : 'Activate'}
+              </button>
+              <button onclick="deleteQuestion(${q.id})" class="btn-sm btn-danger">
+                Delete
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+        }
+
+        async function addQuestion(e) {
+            e.preventDefault();
+            const text = document.getElementById('qText').value.trim();
+            const category = document.getElementById('qCategory').value;
+            if (!text) return;
+
+            const res = await adminFetch('/api/truth-dare/questions', {
+                method: 'POST',
+                body: JSON.stringify({ question_text: text, category, status: 'active' })
+            });
+
+            if (res && res.ok) {
+                document.getElementById('qText').value = '';
+                loadQuestions();
+            } else {
+                const err = await res.json();
+                alert('Error publishing question: ' + (err.error || 'Unknown error'));
+            }
+        }
+
+        async function toggleStatus(id, currentStatus) {
+            const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            await adminFetch(`/api/truth-dare/questions/${id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: newStatus })
+            });
+            loadQuestions();
+        }
+
+        async function deleteQuestion(id) {
+            if (!confirm('Delete this question?')) return;
+            await adminFetch(`/api/truth-dare/questions/${id}`, { method: 'DELETE' });
+            loadQuestions();
+        }
+
+        window.onload = loadQuestions;
+    </script>
+</body>
+
+</html>

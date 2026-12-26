@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Channels | Arena Games Admin</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <header class="mobile-topbar">
+            <button class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
+            <div class="mobile-topbar-title">CHANNELS</div>
+            <div style="width: 38px;"></div>
+        </header>
+
+        <aside class="sidebar" id="appSidebar">
+            <div class="logo">
+                <span>ARENA GAMES</span>
+                <button class="sidebar-close-btn" onclick="toggleSidebar(false)"
+                    aria-label="Close menu">&times;</button>
+            </div>
+            <nav>
+                <a href="dashboard.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    Messages
+                </a>
+                <a href="stories.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    Stories
+                </a>
+                <a href="profiles.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    Personas
+                </a>
+                <a href="notifications.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    Notifications
+                </a>
+                <a href="truth-dare.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon
+                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                    T&amp;D Bank
+                </a>
+                <a href="channels.html" class="active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                    </svg>
+                    Channels
+                </a>
+                <a href="users.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                    Users
+                </a>
+                <a href="#" class="logout-link" onclick="logout()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    Logout
+                </a>
+            </nav>
+        </aside>
+
+        <main class="content-area">
+            <header class="persona-bar">
+                <h2>Channel Broadcasting &amp; Games</h2>
+            </header>
+
+            <div class="page-body">
+                <!-- Create Public or Private Channel -->
+                <section class="form-card">
+                    <h3>Create New Channel</h3>
+                    <form id="createChannelForm" onsubmit="handleCreateChannel(event)">
+                        <div class="form-row">
+                            <input type="text" id="channelName" placeholder="Channel Name (e.g. Arena Official)"
+                                required />
+                            <input type="text" id="channelSlug" placeholder="Unique Slug (e.g. arena_official)"
+                                required />
+                            <select id="channelVisibility">
+                                <option value="public">Public (Visible in Channels List)</option>
+                                <option value="private">Private (Hidden, Search Only)</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <input type="text" id="channelDesc" placeholder="Channel Description..." />
+                        </div>
+                        <button type="submit">Publish Channel</button>
+                    </form>
+                </section>
+
+                <!-- Publish Post (Normal Post OR Game Post) -->
+                <section class="form-card">
+                    <h3>Publish Post to Channel</h3>
+                    <form id="createPostForm" onsubmit="handlePublishPost(event)">
+                        <div class="form-row">
+                            <select id="channelSelect" required></select>
+                            <select id="postType" onchange="togglePostInputs(this.value)">
+                                <option value="text">Text Only</option>
+                                <option value="photo">Photo Post</option>
+                                <option value="video">Bunny.net Video</option>
+                                <option value="game">🎮 Game Post (Title + Image + Link)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-row" id="gameFieldsRow" style="display: none;">
+                            <input type="text" id="gameTitle" placeholder="Game Title (e.g. Subway Runner)" />
+                            <input type="url" id="gameUrl" placeholder="Game Play Link (https://...)" />
+                        </div>
+
+                        <div class="form-row">
+                            <input type="text" id="postCaption" placeholder="Write caption or short description..."
+                                required />
+                            <input type="number" id="postAds" placeholder="Required Rewarded Ads (0 = Free)" value="0"
+                                min="0" max="10" />
+                        </div>
+
+                        <div class="form-row" id="photoInputRow" style="display: none;">
+                            <label style="color: #94a3b8; font-size: 0.85rem; width: 100%;" id="imageUploadLabel">Upload
+                                Image:</label>
+                            <input type="file" id="postPhoto" accept="image/*" />
+                        </div>
+
+                        <div class="form-row" id="videoInputRow" style="display: none;">
+                            <input type="url" id="postBunnyUrl"
+                                placeholder="https://player.mediadelivery.net/play/..." />
+                        </div>
+
+                        <button type="submit">Broadcast Post</button>
+                    </form>
+                </section>
+
+                <!-- Active Channels List -->
+                <section class="table-container">
+                    <h3>Active Broadcast Channels</h3>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Slug</th>
+                                    <th>Visibility</th>
+                                    <th>Followers</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="channelsTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/auth-guard.js"></script>
+    <script>
+        async function loadChannels() {
+            const res = await adminFetch('/api/channels?include_private=true');
+            if (!res || !res.ok) return;
+            const channels = await res.json();
+
+            document.getElementById('channelSelect').innerHTML = channels.map(c =>
+                `<option value="${c.id}">${c.name} (${c.visibility === 'private' ? '🔒 Private' : 'Public'})</option>`
+            ).join('');
+
+            document.getElementById('channelsTableBody').innerHTML = channels.map(c => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td>@${c.slug}</td>
+          <td><span class="badge ${c.visibility || 'public'}">${(c.visibility || 'public').toUpperCase()}</span></td>
+          <td>${c.followers_count || 0} followers</td>
+          <td><span class="badge active">${c.status}</span></td>
+        </tr>
+      `).join('');
+        }
+
+        function togglePostInputs(type) {
+            const showPhoto = (type === 'photo' || type === 'game');
+            const showGame = (type === 'game');
+            const showVideo = (type === 'video');
+
+            document.getElementById('photoInputRow').style.display = showPhoto ? 'flex' : 'none';
+            document.getElementById('gameFieldsRow').style.display = showGame ? 'flex' : 'none';
+            document.getElementById('videoInputRow').style.display = showVideo ? 'flex' : 'none';
+
+            document.getElementById('imageUploadLabel').innerText = showGame ? 'Upload Game Cover Image:' : 'Upload Photo:';
+            document.getElementById('postCaption').placeholder = showGame ? 'Short game description...' : 'Write caption or announcement...';
+            document.getElementById('gameTitle').required = showGame;
+            document.getElementById('gameUrl').required = showGame;
+        }
+
+        async function handleCreateChannel(e) {
+            e.preventDefault();
+            const name = document.getElementById('channelName').value.trim();
+            const slug = document.getElementById('channelSlug').value.trim();
+            const description = document.getElementById('channelDesc').value.trim();
+            const visibility = document.getElementById('channelVisibility').value;
+
+            const res = await adminFetch('/api/channels/create', {
+                method: 'POST',
+                body: JSON.stringify({ name, slug, description, visibility })
+            });
+
+            if (res && res.ok) {
+                document.getElementById('createChannelForm').reset();
+                loadChannels();
+            } else {
+                const err = await res.json();
+                alert(err.error || 'Failed to create channel');
+            }
+        }
+
+        async function handlePublishPost(e) {
+            e.preventDefault();
+            const channelId = document.getElementById('channelSelect').value;
+            const postType = document.getElementById('postType').value;
+            const caption = document.getElementById('postCaption').value;
+            const ads = document.getElementById('postAds').value;
+
+            const formData = new FormData();
+            formData.append('post_type', postType);
+            formData.append('caption', caption);
+            formData.append('required_ads', ads);
+            formData.append('ads_enabled', ads > 0);
+
+            if (postType === 'game') {
+                formData.append('game_title', document.getElementById('gameTitle').value.trim());
+                formData.append('game_url', document.getElementById('gameUrl').value.trim());
+            }
+
+            if (postType === 'photo' || postType === 'game') {
+                const file = document.getElementById('postPhoto').files[0];
+                if (file) formData.append('media_file', file);
+            } else if (postType === 'video') {
+                formData.append('bunny_video_url', document.getElementById('postBunnyUrl').value);
+            }
+
+            const res = await adminFetch(`/api/channels/${channelId}/posts`, { method: 'POST', body: formData });
+            if (res && res.ok) {
+                alert('Post published successfully!');
+                document.getElementById('createPostForm').reset();
+                togglePostInputs('text');
+            } else {
+                const err = await res.json();
+                alert('Error publishing post: ' + (err.error || 'Unknown error'));
+            }
+        }
+
+        window.onload = loadChannels;
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arena Games Admin | Login</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #172554 0%, #0b1120 65%);
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            min-height: 100vh;
+            min-height: 100dvh;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .card {
+            background: #131c31;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            padding: 2rem 1.75rem;
+            border-radius: 16px;
+            width: min(380px, 100%);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+        }
+
+        .brand {
+            text-align: center;
+            margin-bottom: 1.75rem;
+        }
+
+        .brand h2 {
+            color: #38bdf8;
+            letter-spacing: 1.2px;
+            font-size: 1.35rem;
+        }
+
+        .brand p {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-top: 0.35rem;
+        }
+
+        .field {
+            margin-bottom: 1.15rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 600;
+            margin-bottom: 0.45rem;
+            color: #cbd5e1;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.78rem 0.95rem;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            background: #0b1120;
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #38bdf8;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.85rem;
+            border: none;
+            border-radius: 8px;
+            background: #0284c7;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            margin-top: 0.35rem;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .error {
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 0.6rem 0.75rem;
+            font-size: 0.84rem;
+            margin-top: 1rem;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <div class="brand">
+            <h2>ARENA GAMES ADMIN</h2>
+            <p>Sign in to manage players &amp; messages</p>
+        </div>
+
+        <form onsubmit="handleLogin(event)">
+            <div class="field">
+                <label for="username">Admin Username</label>
+                <input type="text" id="username" autocomplete="username" required />
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" autocomplete="current-password" required />
+            </div>
+            <button type="submit" id="loginBtn">Sign In to Dashboard</button>
+        </form>
+
+        <div id="errorMsg" class="error"></div>
+    </div>
+
+    <script>
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('errorMsg');
+            const btn = document.getElementById('loginBtn');
+
+            errorDiv.style.display = 'none';
+            btn.disabled = true;
+            btn.innerText = 'Signing in...';
+
+            try {
+                const res = await fetch('/api/auth/admin-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Login failed');
+
+                localStorage.setItem('arena_admin_token', data.token);
+                localStorage.setItem('arena_admin_info', JSON.stringify(data.admin));
+                window.location.href = '/admin/dashboard.html';
+            } catch (err) {
+                errorDiv.innerText = err.message;
+                errorDiv.style.display = 'block';
+                btn.disabled = false;
+                btn.innerText = 'Sign In to Dashboard';
+            }
+        }
+    </script>
+</body>
+
+</html>
