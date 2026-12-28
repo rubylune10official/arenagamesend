@@ -1,189 +1,182 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Personas | Arena Games Admin</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Personas | Arena Games Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .btn-chat { background-color: var(--accent-green) !important; color: #fff; text-decoration: none; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: bold; display: inline-block; margin-right: 0.4rem; }
+    .btn-toggle { background-color: var(--bg-tertiary); color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.8rem; }
+    .folder-select { background: var(--bg-primary); color: #fff; border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; }
+    .btn-save-ar { background: #0284c7; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+  </style>
 </head>
-
 <body>
-    <div class="app-layout">
-        <header class="mobile-topbar">
-            <button class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
-            <div class="mobile-topbar-title">PERSONAS</div>
-            <div style="width: 38px;"></div>
-        </header>
+  <div class="mobile-topbar">
+    <button class="mobile-toggle-btn" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+    <div style="font-weight: bold; color: var(--accent-blue);">PERSONAS</div>
+    <div></div>
+  </div>
 
-        <aside class="sidebar" id="appSidebar">
-            <div class="logo">
-                <span>ARENA GAMES</span>
-                <button class="sidebar-close-btn" onclick="toggleSidebar(false)"
-                    aria-label="Close menu">&times;</button>
-            </div>
-            <nav>
-                <a href="dashboard.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                    </svg>
-                    Messages
-                </a>
-                <a href="stories.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <circle cx="12" cy="12" r="3" />
-                    </svg>
-                    Stories
-                </a>
-                <a href="profiles.html" class="active">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                    </svg>
-                    Personas
-                </a>
-                <a href="notifications.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                    </svg>
-                    Notifications
-                </a>
-                <a href="truth-dare.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polygon
-                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                    </svg>
-                    T&amp;D Bank
-                </a>
-                <a href="channels.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                    </svg>
-                    Channels
-                </a>
-                <a href="users.html">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="9" cy="7" r="4" />
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                    </svg>
-                    Users
-                </a>
-                <a href="#" class="logout-link" onclick="logout()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                        <polyline points="16 17 21 12 16 7" />
-                        <line x1="21" y1="12" x2="9" y2="12" />
-                    </svg>
-                    Logout
-                </a>
-            </nav>
-        </aside>
+  <div class="app-layout">
+    <aside class="sidebar" id="appSidebar">
+      <div class="logo">ARENA GAMES</div>
+      <nav>
+        <a href="dashboard.html">Messages</a>
+        <a href="stories.html">Stories</a>
+        <a href="profiles.html" class="active">Personas</a>
+        <a href="folders.html">Media Folders</a>
+        <a href="persona-video.html">Persona Video</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="truth-dare.html">T&D Bank</a>
+        <a href="channels.html">Channels</a>
+        <a href="users.html">Users</a>
+        <a href="#" onclick="logout()">Logout</a>
+      </nav>
+    </aside>
 
-        <main class="content-area">
-            <header class="persona-bar">
-                <h2>Admin-Created Chat Personas</h2>
-            </header>
+    <main class="content-area">
+      <header class="persona-bar">
+        <h2>Admin-Created Chat Personas & Auto-Reply Setup</h2>
+      </header>
+      
+      <section class="form-card">
+        <h3>Create New Chat Persona</h3>
+        <form id="createProfileForm" onsubmit="handleCreateProfile(event)">
+          <div class="form-row">
+            <input type="text" id="displayName" placeholder="Display Name (e.g. Ruby)" required />
+            <input type="text" id="userName" placeholder="Username (e.g. ruby_arena)" required />
+          </div>
+          <div class="form-row">
+            <input type="file" id="avatar" accept="image/*" />
+            <input type="text" id="bio" placeholder="Bio description..." />
+          </div>
+          <button type="submit">Create Persona</button>
+        </form>
+      </section>
 
-            <div class="page-body">
-                <!-- Persona Creation Form -->
-                <section class="form-card">
-                    <h3>Create New Chat Persona</h3>
-                    <form id="createProfileForm" onsubmit="handleCreateProfile(event)">
-                        <div class="form-row">
-                            <input type="text" id="displayName" placeholder="Display Name (e.g. Ruby, Gaming Partner)"
-                                required />
-                            <input type="text" id="userName" placeholder="Username (e.g. ruby_arena)" required />
-                        </div>
-                        <div class="form-row">
-                            <input type="file" id="avatar" accept="image/*" />
-                            <input type="text" id="bio" placeholder="Bio description (e.g. Let's play games!)..." />
-                        </div>
-                        <button type="submit">Create Persona</button>
-                    </form>
-                </section>
+      <section class="table-container">
+        <h3>Current Personas & Auto-Reply Video Folders</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Persona</th>
+              <th>Status</th>
+              <th>Auto-Reply Video/Photo Folder</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="profilesTableBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
 
-                <!-- Active Profiles Table -->
-                <section class="table-container">
-                    <h3>Current Personas</h3>
-                    <div class="table-scroll">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Avatar</th>
-                                    <th>Display Name</th>
-                                    <th>Username</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="profilesTableBody"></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
-        </main>
-    </div>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    let allFolders = [];
 
-    <script src="js/auth-guard.js"></script>
-    <script>
-        async function loadProfilesList() {
-            const res = await adminFetch('/api/profiles');
-            if (!res || !res.ok) return;
-            const profiles = await res.json();
-            const tbody = document.getElementById('profilesTableBody');
-            tbody.innerHTML = profiles.map(p => `
-        <tr>
-          <td><img src="${p.profile_picture || 'https://via.placeholder.com/40'}" class="thumb-round" /></td>
-          <td><strong>${p.display_name}</strong></td>
-          <td>@${p.username}</td>
-          <td><span class="badge ${p.status}">${p.status}</span></td>
-          <td>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <a href="dashboard.html?persona_id=${p.id}" class="btn-sm btn-chat">Open Chat</a>
-              <button class="btn-sm btn-toggle" onclick="toggleStatus(${p.id}, '${p.status}')">
+    async function loadAllData() {
+      const fRes = await adminFetch('/api/folders');
+      if (fRes && fRes.ok) allFolders = await fRes.json();
+
+      const pRes = await adminFetch('/api/profiles');
+      if (!pRes || !pRes.ok) return;
+      const profiles = await pRes.json();
+
+      const tbody = document.getElementById('profilesTableBody');
+      tbody.innerHTML = profiles.map(p => {
+        const folderOptions = '<option value="">-- None --</option>' + allFolders.map(f =>
+          `<option value="${f.id}" ${p.auto_reply_folder_id === f.id ? 'selected' : ''}>${f.name} (${f.item_count} items)</option>`
+        ).join('');
+
+        const isArOn = p.auto_reply_enabled === 1;
+
+        return `
+          <tr>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img src="${p.profile_picture || 'https://via.placeholder.com/40'}" class="thumb-round" />
+                <div>
+                  <strong>${p.display_name}</strong><br/>
+                  <small style="color:#94a3b8;">@${p.username}</small>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge ${p.status}">${p.status}</span></td>
+            <td>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <select id="ar-folder-${p.id}" class="folder-select">${folderOptions}</select>
+                <label style="font-size:0.8rem; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                  <input type="checkbox" id="ar-enable-${p.id}" ${isArOn ? 'checked' : ''} /> Auto-Reply ON
+                </label>
+                <button class="btn-save-ar" onclick="saveAutoReply(${p.id})">Save</button>
+              </div>
+            </td>
+            <td>
+              <a href="dashboard.html?persona_id=${p.id}" class="btn-chat">Open Chat Panel</a>
+              <button class="btn-toggle" onclick="toggleStatus(${p.id}, '${p.status}')">
                 ${p.status === 'active' ? 'Deactivate' : 'Activate'}
               </button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
-        }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
 
-        async function handleCreateProfile(e) {
-            e.preventDefault();
-            const formData = new FormData();
-            formData.append('display_name', document.getElementById('displayName').value.trim());
-            formData.append('username', document.getElementById('userName').value.trim());
-            formData.append('bio', document.getElementById('bio').value.trim());
-            if (document.getElementById('avatar').files[0]) {
-                formData.append('profile_picture', document.getElementById('avatar').files[0]);
-            }
+    async function saveAutoReply(profileId) {
+      const folderId = document.getElementById(`ar-folder-${profileId}`).value;
+      const enabled = document.getElementById(`ar-enable-${profileId}`).checked;
 
-            const res = await adminFetch('/api/profiles/create', { method: 'POST', body: formData });
-            if (res && res.ok) {
-                document.getElementById('createProfileForm').reset();
-                loadProfilesList();
-            } else {
-                const data = await res.json();
-                alert(data.error || 'Failed to create persona');
-            }
-        }
+      if (enabled && !folderId) {
+        return alert('Please choose a Media Folder before turning Auto-Reply ON.');
+      }
 
-        async function toggleStatus(id, currentStatus) {
-            const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
-            await adminFetch(`/api/profiles/${id}`, {
-                method: 'PUT',
-                body: JSON.stringify({ status: newStatus })
-            });
-            loadProfilesList();
-        }
+      const res = await adminFetch(`/api/profiles/${profileId}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          auto_reply_enabled: enabled,
+          auto_reply_folder_id: folderId || null
+        })
+      });
 
-        window.onload = loadProfilesList;
-    </script>
+      if (res && res.ok) {
+        alert('Auto-Reply settings saved!');
+        loadAllData();
+      }
+    }
+
+    async function handleCreateProfile(e) {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('display_name', document.getElementById('displayName').value.trim());
+      formData.append('username', document.getElementById('userName').value.trim());
+      formData.append('bio', document.getElementById('bio').value.trim());
+      if (document.getElementById('avatar').files[0]) {
+        formData.append('profile_picture', document.getElementById('avatar').files[0]);
+      }
+
+      const res = await adminFetch('/api/profiles/create', { method: 'POST', body: formData });
+      if (res && res.ok) {
+        document.getElementById('createProfileForm').reset();
+        loadAllData();
+      } else {
+        const data = await res.json();
+        alert(data.error || 'Failed to create persona');
+      }
+    }
+
+    async function toggleStatus(id, currentStatus) {
+      const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+      await adminFetch(`/api/profiles/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus })
+      });
+      loadAllData();
+    }
+
+    window.onload = loadAllData;
+  </script>
 </body>
-
 </html>
