@@ -73,13 +73,18 @@
     .btn-save-ar:hover {
       background: var(--accent-hover);
     }
+
+    .btn-save-ar:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 
 <body>
   <div class="app-layout">
     <header class="mobile-topbar">
-      <button class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
+      <button type="button" class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
       <div class="mobile-topbar-title">PERSONAS</div>
       <div style="width: 38px;"></div>
     </header>
@@ -87,7 +92,7 @@
     <aside class="sidebar" id="appSidebar">
       <div class="logo">
         <span>ARENA GAMES</span>
-        <button class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close menu">&times;</button>
+        <button type="button" class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close menu">&times;</button>
       </div>
       <nav>
         <a href="dashboard.html">
@@ -201,64 +206,75 @@
     }
 
     async function loadAllData() {
-      const fRes = await adminFetch('/api/folders');
-      if (fRes && fRes.ok) allFolders = await fRes.json();
+      try {
+        const fRes = await adminFetch('/api/folders');
+        if (fRes && fRes.ok) allFolders = await fRes.json();
 
-      const pRes = await adminFetch('/api/profiles');
-      if (!pRes || !pRes.ok) return;
-      const profiles = await pRes.json();
+        const pRes = await adminFetch('/api/profiles');
+        if (!pRes || !pRes.ok) return;
+        const profiles = await pRes.json();
 
-      const tbody = document.getElementById('profilesTableBody');
-      if (profiles.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8;">No personas created yet.</td></tr>';
-        return;
-      }
+        const tbody = document.getElementById('profilesTableBody');
+        if (profiles.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8;">No personas created yet.</td></tr>';
+          return;
+        }
 
-      tbody.innerHTML = profiles.map(p => {
-        const folderOptions = '<option value="">-- None --</option>' + allFolders.map(f =>
-          `<option value="${f.id}" ${p.auto_reply_folder_id === f.id ? 'selected' : ''}>${escapeHtml(f.name)} (${f.item_count} items)</option>`
-        ).join('');
+        tbody.innerHTML = profiles.map(p => {
+          const folderOptions = '<option value="">-- None --</option>' + allFolders.map(f => {
+            const isSelected = p.auto_reply_folder_id !== null &&
+              p.auto_reply_folder_id !== undefined &&
+              String(p.auto_reply_folder_id) === String(f.id);
+            return `<option value="${f.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(f.name)} (${f.item_count} items)</option>`;
+          }).join('');
 
-        const isArOn = p.auto_reply_enabled === 1;
+          const isArOn = p.auto_reply_enabled === 1 ||
+            p.auto_reply_enabled === true ||
+            p.auto_reply_enabled === '1';
 
-        return `
-          <tr>
-            <td>
-              <div style="display:flex; align-items:center; gap:10px;">
-                <img src="${escapeHtml(p.profile_picture || 'https://via.placeholder.com/40')}" class="thumb-round" loading="lazy" />
-                <div>
-                  <strong>${escapeHtml(p.display_name)}</strong><br/>
-                  <small style="color:#94a3b8;">@${escapeHtml(p.username)}</small>
+          return `
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <img src="${escapeHtml(p.profile_picture || 'https://via.placeholder.com/40')}" class="thumb-round" loading="lazy" />
+                  <div>
+                    <strong>${escapeHtml(p.display_name)}</strong><br/>
+                    <small style="color:#94a3b8;">@${escapeHtml(p.username)}</small>
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td><span class="badge ${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
-            <td>
-              <div class="ar-controls">
-                <select id="ar-folder-${p.id}" class="folder-select">${folderOptions}</select>
-                <label class="ar-toggle-label">
-                  <input type="checkbox" id="ar-enable-${p.id}" ${isArOn ? 'checked' : ''} />
-                  Auto-Reply ON
-                </label>
-                <button class="btn-save-ar" onclick="saveAutoReply(${p.id}, this)">Save</button>
-              </div>
-            </td>
-            <td>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <a href="dashboard.html?persona_id=${p.id}" class="btn-sm btn-chat">Open Chat</a>
-                <button class="btn-sm btn-toggle" onclick="toggleStatus(${p.id}, '${escapeHtml(p.status)}')">
-                  ${p.status === 'active' ? 'Deactivate' : 'Activate'}
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
+              </td>
+              <td><span class="badge ${escapeHtml(p.status)}">${escapeHtml(p.status)}</span></td>
+              <td>
+                <div class="ar-controls">
+                  <select id="ar-folder-${p.id}" class="folder-select">${folderOptions}</select>
+                  <label class="ar-toggle-label">
+                    <input type="checkbox" id="ar-enable-${p.id}" ${isArOn ? 'checked' : ''} />
+                    Auto-Reply ON
+                  </label>
+                  <button type="button" class="btn-save-ar" onclick="saveAutoReply(${p.id}, this)">Save</button>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <a href="dashboard.html?persona_id=${p.id}" class="btn-sm btn-chat">Open Chat</a>
+                  <button type="button" class="btn-sm btn-toggle" onclick="toggleStatus(${p.id}, '${escapeHtml(p.status)}')">
+                    ${p.status === 'active' ? 'Deactivate' : 'Activate'}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error('loadAllData error:', err);
+      }
     }
 
     async function saveAutoReply(profileId, btnEl) {
-      const folderId = document.getElementById(`ar-folder-${profileId}`).value;
-      const enabled = document.getElementById(`ar-enable-${profileId}`).checked;
+      const folderEl = document.getElementById(`ar-folder-${profileId}`);
+      const enableEl = document.getElementById(`ar-enable-${profileId}`);
+      const folderId = folderEl ? folderEl.value : '';
+      const enabled = enableEl ? enableEl.checked : false;
 
       if (enabled && !folderId) {
         return alert('Please choose a Media Folder before turning Auto-Reply ON.');
@@ -273,15 +289,22 @@
         const res = await adminFetch(`/api/profiles/${profileId}`, {
           method: 'PUT',
           body: JSON.stringify({
-            auto_reply_enabled: enabled,
-            auto_reply_folder_id: folderId || null
+            auto_reply_enabled: enabled ? 1 : 0,
+            auto_reply_folder_id: folderId ? parseInt(folderId, 10) : null
           })
         });
 
-        if (res && res.ok) {
+        if (!res) return;
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
           alert('Auto-Reply settings saved!');
-          loadAllData();
+          await loadAllData();
+        } else {
+          alert('Failed to save Auto-Reply: ' + (data.error || `HTTP ${res.status}`));
         }
+      } catch (err) {
+        alert('Network/Save error: ' + err.message);
       } finally {
         if (btnEl) {
           btnEl.disabled = false;
@@ -308,11 +331,13 @@
         const res = await adminFetch('/api/profiles/create', { method: 'POST', body: formData });
         if (res && res.ok) {
           document.getElementById('createProfileForm').reset();
-          loadAllData();
-        } else {
-          const data = await res.json();
+          await loadAllData();
+        } else if (res) {
+          const data = await res.json().catch(() => ({}));
           alert(data.error || 'Failed to create persona');
         }
+      } catch (err) {
+        alert('Error creating persona: ' + err.message);
       } finally {
         btn.disabled = false;
         btn.innerText = 'Create Persona';
@@ -321,11 +346,20 @@
 
     async function toggleStatus(id, currentStatus) {
       const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
-      await adminFetch(`/api/profiles/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({ status: newStatus })
-      });
-      loadAllData();
+      try {
+        const res = await adminFetch(`/api/profiles/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: newStatus })
+        });
+        if (res && res.ok) {
+          await loadAllData();
+        } else if (res) {
+          const data = await res.json().catch(() => ({}));
+          alert(data.error || 'Failed to update status');
+        }
+      } catch (err) {
+        alert('Error updating status: ' + err.message);
+      }
     }
 
     window.onload = loadAllData;
