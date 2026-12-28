@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Media Folders | Arena Games Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .btn-del { background:#ef4444; color:#fff; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; }
+    .btn-open { background:#0284c7; color:#fff; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; margin-right:6px; }
+    .items-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem; margin-top:1rem; }
+    .item-card { background:var(--bg-primary); border:1px solid var(--border-color); border-radius:10px; padding:1rem; display:flex; flex-direction:column; gap:8px; }
+    .item-card img { width:100%; height:130px; object-fit:cover; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <div class="mobile-topbar">
+    <button class="mobile-toggle-btn" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+    <div style="font-weight: bold; color: var(--accent-blue);">MEDIA FOLDERS</div>
+    <div></div>
+  </div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="appSidebar">
+      <div class="logo">ARENA GAMES</div>
+      <nav>
+        <a href="dashboard.html">Messages</a>
+        <a href="stories.html">Stories</a>
+        <a href="profiles.html">Personas</a>
+        <a href="folders.html" class="active">Media Folders</a>
+        <a href="persona-video.html">Persona Video</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="truth-dare.html">T&D Bank</a>
+        <a href="channels.html">Channels</a>
+        <a href="users.html">Users</a>
+        <a href="#" onclick="logout()">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content-area">
+      <header class="persona-bar">
+        <h2>Auto-Reply Media Folders</h2>
+      </header>
+
+      <!-- 1. Create Folder -->
+      <section class="form-card">
+        <h3>Create New Media Folder</h3>
+        <form id="createFolderForm" onsubmit="createFolder(event)">
+          <div class="form-row">
+            <input type="text" id="folderName" placeholder="Folder Name (e.g. Gaming Clips, Exclusive Set 1)" required />
+            <input type="text" id="folderDesc" placeholder="Short description (optional)..." />
+          </div>
+          <button type="submit">Create Folder</button>
+        </form>
+      </section>
+
+      <!-- 2. Upload Image or Video Link into Selected Folder -->
+      <section class="form-card">
+        <h3>Add Photo or Video Link to Folder</h3>
+        <div class="form-row">
+          <select id="activeFolderSelect" onchange="loadFolderItems()">
+            <option value="">-- Select a Folder --</option>
+          </select>
+          <select id="itemTypeSelect" onchange="toggleItemForm(this.value)">
+            <option value="video">Bunny.net Video Link</option>
+            <option value="photo">Upload Photo</option>
+          </select>
+        </div>
+
+        <form id="addItemForm" onsubmit="addItemToFolder(event)">
+          <div class="form-row">
+            <input type="text" id="itemTitle" placeholder="Message / Title (optional, e.g. Watch this!)" />
+            <input type="number" id="itemAds" placeholder="Ads to unlock (0-10)" value="2" min="0" max="10" style="max-width: 180px;" />
+          </div>
+
+          <!-- Video URL Input -->
+          <div class="form-row" id="videoInputDiv">
+            <input type="url" id="itemVideoUrl" placeholder="Video Link (https://player.mediadelivery.net/play/...)" />
+          </div>
+
+          <!-- Photo File Input -->
+          <div class="form-row" id="photoInputDiv" style="display: none;">
+            <input type="file" id="itemPhotoFile" accept="image/*" />
+          </div>
+
+          <button type="submit">Save to Folder</button>
+        </form>
+      </section>
+
+      <!-- 3. Folders Table -->
+      <section class="table-container">
+        <h3>All Folders</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Folder Name</th><th>Description</th><th>Total Items</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="foldersTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- 4. Selected Folder Contents -->
+      <section class="table-container" id="folderContentsSection" style="display:none;">
+        <h3 id="selectedFolderTitle">Folder Items</h3>
+        <div id="itemsGrid" class="items-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/auth-guard.js"></script>
+  <script>
+    async function loadFolders() {
+      const res = await adminFetch('/api/folders');
+      if (!res || !res.ok) return;
+      const folders = await res.json();
+
+      const select = document.getElementById('activeFolderSelect');
+      const prevVal = select.value;
+      select.innerHTML = '<option value="">-- Select a Folder --</option>' +
+        folders.map(f => `<option value="${f.id}">${f.name} (${f.item_count} items)</option>`).join('');
+      if (prevVal) select.value = prevVal;
+
+      document.getElementById('foldersTableBody').innerHTML = folders.map(f => `
+        <tr>
+          <td>#${f.id}</td>
+          <td><strong>${f.name}</strong></td>
+          <td>${f.description || '-'}</td>
+          <td><span class="badge active">${f.item_count} items</span></td>
+          <td>
+            <button class="btn-open" onclick="selectAndViewFolder(${f.id})">View Items</button>
+            <button class="btn-del" onclick="deleteFolder(${f.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function selectAndViewFolder(id) {
+      document.getElementById('activeFolderSelect').value = id;
+      loadFolderItems();
+    }
+
+    function toggleItemForm(type) {
+      document.getElementById('videoInputDiv').style.display = type === 'video' ? 'flex' : 'none';
+      document.getElementById('photoInputDiv').style.display = type === 'photo' ? 'flex' : 'none';
+    }
+
+    async function createFolder(e) {
+      e.preventDefault();
+      const name = document.getElementById('folderName').value.trim();
+      const description = document.getElementById('folderDesc').value.trim();
+      const res = await adminFetch('/api/folders/create', {
+        method: 'POST',
+        body: JSON.stringify({ name, description })
+      });
+      if (res && res.ok) {
+        document.getElementById('createFolderForm').reset();
+        loadFolders();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Error creating folder');
+      }
+    }
+
+    async function addItemToFolder(e) {
+      e.preventDefault();
+      const folderId = document.getElementById('activeFolderSelect').value;
+      if (!folderId) return alert('Please select a folder first.');
+
+      const type = document.getElementById('itemTypeSelect').value;
+      const title = document.getElementById('itemTitle').value.trim();
+      const ads = document.getElementById('itemAds').value;
+
+      if (type === 'video') {
+        const videoUrl = document.getElementById('itemVideoUrl').value.trim();
+        if (!videoUrl) return alert('Please enter a video link URL.');
+
+        const res = await adminFetch(`/api/folders/${folderId}/items/video`, {
+          method: 'POST',
+          body: JSON.stringify({ title, video_url: videoUrl, required_ads: ads })
+        });
+        if (res && res.ok) {
+          document.getElementById('addItemForm').reset();
+          loadFolders();
+          loadFolderItems();
+        }
+      } else {
+        const file = document.getElementById('itemPhotoFile').files[0];
+        if (!file) return alert('Please choose a photo file.');
+
+        const formData = new FormData();
+        formData.append('folder_photo', file);
+        formData.append('title', title);
+        formData.append('required_ads', ads);
+
+        const res = await adminFetch(`/api/folders/${folderId}/items/photo`, {
+          method: 'POST',
+          body: formData
+        });
+        if (res && res.ok) {
+          document.getElementById('addItemForm').reset();
+          loadFolders();
+          loadFolderItems();
+        }
+      }
+    }
+
+    async function loadFolderItems() {
+      const folderId = document.getElementById('activeFolderSelect').value;
+      const section = document.getElementById('folderContentsSection');
+      if (!folderId) {
+        section.style.display = 'none';
+        return;
+      }
+
+      section.style.display = 'block';
+      const res = await adminFetch(`/api/folders/${folderId}/items`);
+      const items = await res.json();
+
+      const grid = document.getElementById('itemsGrid');
+      if (items.length === 0) {
+        grid.innerHTML = '<p style="color:#94a3b8;">This folder is empty. Add a photo or video link above.</p>';
+        return;
+      }
+
+      grid.innerHTML = items.map(item => `
+        <div class="item-card">
+          ${item.item_type === 'photo'
+            ? `<img src="${item.file_url}" />`
+            : `<div style="height:130px; background:#0f172a; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-direction:column; color:#38bdf8;">
+                 <span style="font-size:2rem;">🎥</span>
+                 <small style="padding:4px 8px; text-align:center; word-break:break-all; color:#94a3b8;">${item.file_url}</small>
+               </div>`
+          }
+          <div><strong>${item.title || (item.item_type === 'video' ? 'Video Item' : 'Photo Item')}</strong></div>
+          <div><span class="badge active">${item.required_ads} Ads to Unlock</span></div>
+          <button class="btn-del" onclick="deleteItem(${item.id})">Remove Item</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteItem(itemId) {
+      if (!confirm('Remove this item from folder?')) return;
+      await adminFetch(`/api/folders/items/${itemId}`, { method: 'DELETE' });
+      loadFolders();
+      loadFolderItems();
+    }
+
+    async function deleteFolder(id) {
+      if (!confirm('Delete this folder and all items inside it?')) return;
+      await adminFetch(`/api/folders/${id}`, { method: 'DELETE' });
+      document.getElementById('activeFolderSelect').value = '';
+      loadFolders();
+      loadFolderItems();
+    }
+
+    window.onload = loadFolders;
+  </script>
+</body>
+</html>
