@@ -64,7 +64,7 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 3. Admin-Created Chat Personas
+    -- 3. Admin-Created Chat Personas (With Auto-Reply Folder Settings)
     CREATE TABLE IF NOT EXISTS admin_profiles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       display_name TEXT NOT NULL,
@@ -72,6 +72,8 @@ function initializeDatabase() {
       profile_picture TEXT,
       bio TEXT,
       status TEXT CHECK(status IN ('active', 'inactive')) DEFAULT 'active',
+      auto_reply_enabled INTEGER DEFAULT 0,
+      auto_reply_folder_id INTEGER DEFAULT NULL,
       last_seen INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -231,6 +233,26 @@ function initializeDatabase() {
       is_read INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 17. Auto-Reply Media Folders
+    CREATE TABLE IF NOT EXISTS media_folders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      description TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- 18. Auto-Reply Folder Media Items
+    CREATE TABLE IF NOT EXISTS folder_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      folder_id INTEGER NOT NULL REFERENCES media_folders(id) ON DELETE CASCADE,
+      item_type TEXT CHECK(item_type IN ('photo', 'video')) NOT NULL,
+      title TEXT DEFAULT '',
+      file_url TEXT NOT NULL,
+      thumbnail_url TEXT DEFAULT '',
+      required_ads INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `;
 
   db.exec(schema);
@@ -243,6 +265,8 @@ function initializeDatabase() {
   try { db.exec("ALTER TABLE users ADD COLUMN premium_plan TEXT DEFAULT NULL;"); } catch (_) {}
   try { db.exec("ALTER TABLE users ADD COLUMN premium_expires_at INTEGER DEFAULT 0;"); } catch (_) {}
   try { db.exec("ALTER TABLE admin_profiles ADD COLUMN last_seen INTEGER DEFAULT 0;"); } catch (_) {}
+  try { db.exec("ALTER TABLE admin_profiles ADD COLUMN auto_reply_enabled INTEGER DEFAULT 0;"); } catch (_) {}
+  try { db.exec("ALTER TABLE admin_profiles ADD COLUMN auto_reply_folder_id INTEGER DEFAULT NULL;"); } catch (_) {}
   try { db.exec("ALTER TABLE messages ADD COLUMN td_payload TEXT;"); } catch (_) {}
   try { db.exec("ALTER TABLE messages ADD COLUMN audio_url TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE media ADD COLUMN file_path TEXT DEFAULT '';"); } catch (_) {}
