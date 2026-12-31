@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const cors = require('cors');
 
-// 1. Initialize SQLite Database (Tables, Migrations & Defaults)
+// 1. Initialize SQLite Database
 require('./database');
 
 const { initSocket } = require('./services/socket');
@@ -23,7 +23,7 @@ app.use(cors({ origin: '*', methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// 4. Ensure Upload Directories Exist on Startup
+// 4. Ensure Upload Directories Exist
 const uploadFolders = [
   path.join(__dirname, 'uploads'),
   path.join(__dirname, 'uploads/photos'),
@@ -42,13 +42,12 @@ uploadFolders.forEach(folder => {
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/admin', express.static(path.join(__dirname, '../admin')));
 
-// 6. REST API Routes
+// 6. REST API Routes (Truth & Dare Removed)
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/profiles', require('./routes/profiles'));
 app.use('/api/messages', require('./routes/messages'));
 app.use('/api/media', require('./routes/media'));
-app.use('/api/truth-dare', require('./routes/truth-dare'));
 app.use('/api/channels', require('./routes/channels'));
 app.use('/api/stories', require('./routes/stories'));
 app.use('/api/notifications', require('./routes/notifications'));
@@ -84,7 +83,5 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(` Arena Games Backend is live on port ${PORT}`);
   console.log(` Public API URL:                https://api.rubylune.com/api/health`);
   console.log(` Admin Web Panel URL:           https://api.rubylune.com/admin/login.html`);
-  console.log(` Default Admin Username:        admin`);
-  console.log(` Default Admin Password:        admin123`);
   console.log('====================================================');
 });
