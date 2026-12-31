@@ -5,7 +5,6 @@ const { uploadAudio } = require('../middleware/upload');
 const { sendNotificationToUser } = require('../services/notificationService');
 const { triggerPersonaAutoReply } = require('../services/autoReplyService');
 
-// Helper: Dispatch Instagram-style notification when Admin Persona sends a message
 function notifyUserIfAway(io, conv, senderId, messageType, messageText) {
   const isViewing = io && typeof io.isUserActivelyViewing === 'function'
     ? io.isUserActivelyViewing(conv.id, conv.app_user_id)
@@ -20,7 +19,6 @@ function notifyUserIfAway(io, conv, senderId, messageType, messageText) {
   if (messageType === 'photo') notifBody = 'Sent you a photo 📷';
   else if (messageType === 'video') notifBody = 'Sent you a video 🎥';
   else if (messageType === 'audio') notifBody = 'Sent a voice message 🎤';
-  else if (messageType === 'td_card') notifBody = 'Started Truth or Dare 🎲';
 
   sendNotificationToUser(conv.app_user_id, personaName, notifBody, {
     type: 'chat_message',
@@ -30,9 +28,9 @@ function notifyUserIfAway(io, conv, senderId, messageType, messageText) {
   });
 }
 
-// 1. Send Text / Photo / Video / T&D Card Message
+// 1. Send Text / Photo / Video Message
 router.post('/send', (req, res) => {
-  const { conversation_id, sender_type, sender_id, message_type, message_text, media_id, td_payload } = req.body;
+  const { conversation_id, sender_type, sender_id, message_type, message_text, media_id } = req.body;
 
   if (!conversation_id || !sender_type || !sender_id) {
     return res.status(400).json({ error: 'conversation_id, sender_type, and sender_id are required' });
@@ -46,8 +44,8 @@ router.post('/send', (req, res) => {
   const type = message_type || 'text';
 
   const insert = db.prepare(`
-    INSERT INTO messages (conversation_id, sender_type, sender_id, message_type, message_text, media_id, td_payload, sent_at, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO messages (conversation_id, sender_type, sender_id, message_type, message_text, media_id, sent_at, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     conversation_id,
     sender_type,
@@ -55,7 +53,6 @@ router.post('/send', (req, res) => {
     type,
     message_text || null,
     media_id || null,
-    td_payload ? (typeof td_payload === 'string' ? td_payload : JSON.stringify(td_payload)) : null,
     now,
     expiresAt
   );
@@ -71,7 +68,6 @@ router.post('/send', (req, res) => {
     message_text: message_text || null,
     media_id: media_id || null,
     audio_url: '',
-    td_payload: td_payload || null,
     sent_at: now,
     expires_at: expiresAt
   };
@@ -134,7 +130,6 @@ router.post('/send-audio', uploadAudio, (req, res) => {
 
     return res.status(201).json(message);
   } catch (err) {
-    console.error('[Send Audio Error]', err);
     return res.status(500).json({ error: 'Failed to save audio message: ' + err.message });
   }
 });
@@ -191,7 +186,7 @@ router.get('/:conversation_id', (req, res) => {
       SELECT 
         m.id, m.conversation_id, m.sender_type, m.sender_id,
         m.message_type, m.message_text, m.media_id, m.audio_url,
-        m.td_payload, m.sent_at, m.delivered_at, m.seen_at, m.expires_at,
+        m.sent_at, m.delivered_at, m.seen_at, m.expires_at,
         COALESCE(NULLIF(med.file_url, ''), med.file_path, '') AS file_url,
         COALESCE(NULLIF(med.file_path, ''), med.file_url, '') AS file_path,
         COALESCE(NULLIF(med.thumbnail_url, ''), med.blurred_preview_url, '') AS thumbnail_url,
@@ -205,7 +200,6 @@ router.get('/:conversation_id', (req, res) => {
       ORDER BY m.sent_at ASC
     `).all(conversation_id, now);
 
-    // Premium users get all media unlocked with 0 ads
     if (isUserPremium) {
       messages.forEach(m => {
         if (m.media_id) {
