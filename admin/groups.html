@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Groups | Arena Games Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .user-checklist { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; max-height:220px; overflow-y:auto; margin:10px 0; padding:10px; background:var(--bg-primary); border:1px solid var(--border-color); border-radius:8px; }
+    .user-check-item { display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#fff; cursor:pointer; }
+    .user-check-item input { width:16px; height:16px; min-width:auto; flex:none; }
+    .btn-sm { border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:bold; color:#fff; margin-right:4px; }
+    .btn-blue { background:#0284c7; }
+    .btn-green { background:#22c55e; }
+    .btn-red { background:#ef4444; }
+  </style>
+</head>
+<body>
+  <div class="mobile-topbar">
+    <button class="mobile-toggle-btn" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
+    <div style="font-weight: bold; color: var(--accent-blue);">GROUPS</div>
+    <div></div>
+  </div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="appSidebar">
+      <div class="logo">ARENA GAMES</div>
+      <nav>
+        <a href="dashboard.html">Messages</a>
+        <a href="stories.html">Stories</a>
+        <a href="profiles.html">Personas</a>
+        <a href="groups.html" class="active">Groups</a>
+        <a href="folders.html">Media Folders</a>
+        <a href="persona-video.html">Persona Video</a>
+        <a href="notifications.html">Notifications</a>
+        <a href="channels.html">Channels</a>
+        <a href="users.html">Users</a>
+        <a href="#" onclick="logout()">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content-area">
+      <header class="persona-bar">
+        <h2>Persona-Only Broadcast Groups</h2>
+      </header>
+
+      <!-- 1. CREATE GROUP + ADD REGISTERED USERS -->
+      <section class="form-card">
+        <h3>Create New Group</h3>
+        <form id="createGroupForm" onsubmit="createGroup(event)">
+          <div class="form-row">
+            <input type="text" id="groupName" placeholder="Group Name (e.g. VIP Gamers Club)" required />
+            <input type="file" id="groupPhoto" accept="image/*" />
+          </div>
+          <div class="form-row">
+            <input type="text" id="groupDesc" placeholder="Group description (optional)..." />
+          </div>
+
+          <label style="color:#94a3b8; font-size:0.85rem; font-weight:bold;">
+            Select Registered Users to Add to Group:
+          </label>
+          <div style="margin-top:6px;">
+            <button type="button" class="btn-sm btn-blue" onclick="toggleCreateUsers(true)">Select All</button>
+            <button type="button" class="btn-sm" style="background:#334155;" onclick="toggleCreateUsers(false)">Unselect All</button>
+          </div>
+          <div id="createUsersChecklist" class="user-checklist"></div>
+
+          <button type="submit">Create Group & Add Selected Users</button>
+        </form>
+      </section>
+
+      <!-- 2. EXISTING GROUPS TABLE -->
+      <section class="table-container">
+        <h3>Created Groups</h3>
+        <table>
+          <thead>
+            <tr><th>Photo</th><th>Group Name</th><th>Members</th><th>Posts</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="groupsTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- 3. MANAGE GROUP MEMBERS (Appears when "Manage Users" clicked) -->
+      <section class="table-container" id="membersSection" style="display:none;">
+        <h3 id="membersSectionTitle">Manage Members</h3>
+        <div id="manageUsersChecklist" class="user-checklist" style="max-height:300px;"></div>
+        <button class="btn-sm btn-green" style="padding:10px 18px; margin-top:10px;" onclick="saveGroupMembers()">Add Selected Users to Group</button>
+        <div id="currentMembersList" style="margin-top:1rem;"></div>
+      </section>
+
+      <!-- 4. SEND MESSAGE TO GROUP AS SELECTED PERSONA -->
+      <section class="form-card" id="postMessageSection">
+        <h3>Send Message to Group (As Selected Persona)</h3>
+        <form id="groupMsgForm" onsubmit="sendGroupMessage(event)">
+          <div class="form-row">
+            <select id="postGroupSelect" onchange="loadGroupMessages()" required></select>
+            <select id="postPersonaSelect" required></select>
+            <select id="postMsgType" onchange="toggleMsgFields(this.value)">
+              <option value="text">Text Only</option>
+              <option value="photo">Photo</option>
+              <option value="video">Bunny.net Video</option>
+              <option value="text_photo_link">Text + Photo + External Link</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <input type="text" id="msgText" placeholder="Enter message text..." />
+            <input type="number" id="msgAds" placeholder="Ads to Unlock (0 = Free)" value="0" min="0" max="10" style="max-width:200px;" />
+          </div>
+
+          <!-- Photo Upload (For photo & text_photo_link) -->
+          <div class="form-row" id="msgPhotoRow" style="display:none;">
+            <label style="color:#94a3b8; font-size:0.85rem; width:100%;">Upload Photo:</label>
+            <input type="file" id="msgPhotoFile" accept="image/*" />
+          </div>
+
+          <!-- Bunny.net Video Link -->
+          <div class="form-row" id="msgVideoRow" style="display:none;">
+            <input type="url" id="msgVideoUrl" placeholder="https://player.mediadelivery.net/play/..." />
+          </div>
+
+          <!-- External Link Inputs (For text_photo_link) -->
+          <div class="form-row" id="msgLinkRow" style="display:none;">
+            <input type="url" id="msgLinkUrl" placeholder="External Link URL (https://...)" />
+            <input type="text" id="msgLinkBtnText" placeholder="Button Label (e.g. Open Website / Play Now)" value="Open Link" />
+          </div>
+
+          <button type="submit">Send Group Message</button>
+        </form>
+
+        <!-- Group Messages Preview & Stats -->
+        <div style="margin-top:1.5rem;">
+          <h4>Recent Group Messages (Live Views & Reactions)</h4>
+          <table style="margin-top:0.5rem;">
+            <thead>
+              <tr><th>Persona</th><th>Type</th><th>Message / Media</th><th>Views</th><th>Reactions</th><th>Action</th></tr>
+            </thead>
+            <tbody id="groupMessagesBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/auth-guard.js"></script>
+  <script>
+    let allUsers = [];
+    let managingGroupId = null;
+
+    async function initPage() {
+      await loadRegisteredUsers();
+      await loadPersonas();
+      await loadGroups();
+    }
+
+    async function loadRegisteredUsers() {
+      const res = await adminFetch('/api/users');
+      if (!res || !res.ok) return;
+      allUsers = await res.json();
+
+      document.getElementById('createUsersChecklist').innerHTML = allUsers.map(u => `
+        <label class="user-check-item">
+          <input type="checkbox" class="create-user-cb" value="${u.id}" />
+          <span>@${u.username} (#${u.id})</span>
+        </label>
+      `).join('');
+    }
+
+    function toggleCreateUsers(checked) {
+      document.querySelectorAll('.create-user-cb').forEach(cb => cb.checked = checked);
+    }
+
+    async function loadPersonas() {
+      const res = await adminFetch('/api/profiles');
+      if (!res || !res.ok) return;
+      const profiles = await res.json();
+      document.getElementById('postPersonaSelect').innerHTML = profiles.map(p =>
+        `<option value="${p.id}">Send as: ${p.display_name} (@${p.username})</option>`
+      ).join('');
+    }
+
+    async function loadGroups() {
+      const res = await adminFetch('/api/groups/admin/list');
+      if (!res || !res.ok) return;
+      const groups = await res.json();
+
+      const sel = document.getElementById('postGroupSelect');
+      const prev = sel.value;
+      sel.innerHTML = groups.map(g => `<option value="${g.id}">${g.name} (${g.member_count} members)</option>`).join('');
+      if (prev) sel.value = prev;
+
+      document.getElementById('groupsTableBody').innerHTML = groups.map(g => `
+        <tr>
+          <td><img src="${g.photo_url || 'https://via.placeholder.com/40'}" class="thumb-round" /></td>
+          <td><strong>${g.name}</strong></td>
+          <td>${g.member_count} users</td>
+          <td>${g.message_count} posts</td>
+          <td>
+            <button class="btn-sm btn-green" onclick="openManageMembers(${g.id}, '${g.name.replace(/'/g, "\\'")}')">Manage Users</button>
+            <button class="btn-sm btn-blue" onclick="selectGroupForPost(${g.id})">Send Message</button>
+            <button class="btn-sm btn-red" onclick="deleteGroup(${g.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+
+      if (groups.length > 0) loadGroupMessages();
+    }
+
+    async function createGroup(e) {
+      e.preventDefault();
+      const selectedUsers = Array.from(document.querySelectorAll('.create-user-cb:checked')).map(cb => parseInt(cb.value));
+
+      const formData = new FormData();
+      formData.append('name', document.getElementById('groupName').value.trim());
+      formData.append('description', document.getElementById('groupDesc').value.trim());
+      formData.append('user_ids', JSON.stringify(selectedUsers));
+
+      const photo = document.getElementById('groupPhoto').files[0];
+      if (photo) formData.append('group_photo', photo);
+
+      const res = await adminFetch('/api/groups/create', { method: 'POST', body: formData });
+      if (res && res.ok) {
+        alert('Group created and selected users added!');
+        document.getElementById('createGroupForm').reset();
+        loadGroups();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to create group');
+      }
+    }
+
+    async function openManageMembers(groupId, groupName) {
+      managingGroupId = groupId;
+      document.getElementById('membersSection').style.display = 'block';
+      document.getElementById('membersSectionTitle').innerText = `Manage Users in "${groupName}"`;
+
+      const res = await adminFetch(`/api/groups/${groupId}/members`);
+      const users = await res.json();
+
+      document.getElementById('manageUsersChecklist').innerHTML = users.filter(u => u.is_member === 0).map(u => `
+        <label class="user-check-item">
+          <input type="checkbox" class="add-member-cb" value="${u.id}" />
+          <span>@${u.username}</span>
+        </label>
+      `).join('') || '<p style="color:#94a3b8;">All registered users are already in this group.</p>';
+
+      const currentMembers = users.filter(u => u.is_member > 0);
+      document.getElementById('currentMembersList').innerHTML = `
+        <h4 style="margin-bottom:8px;">Current Members (${currentMembers.length})</h4>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${currentMembers.map(m => `
+            <span style="background:#334155; padding:4px 10px; border-radius:14px; font-size:0.8rem; display:inline-flex; align-items:center; gap:6px;">
+              @${m.username}
+              <button onclick="removeMember(${groupId}, ${m.id})" style="background:none; border:none; color:#ef4444; cursor:pointer; font-weight:bold;">✕</button>
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function saveGroupMembers() {
+      const ids = Array.from(document.querySelectorAll('.add-member-cb:checked')).map(cb => parseInt(cb.value));
+      if (ids.length === 0) return alert('Select at least one user to add.');
+
+      await adminFetch(`/api/groups/${managingGroupId}/members`, {
+        method: 'POST',
+        body: JSON.stringify({ user_ids: ids })
+      });
+      openManageMembers(managingGroupId, document.getElementById('membersSectionTitle').innerText.replace('Manage Users in ', ''));
+      loadGroups();
+    }
+
+    async function removeMember(groupId, userId) {
+      await adminFetch(`/api/groups/${groupId}/members/${userId}`, { method: 'DELETE' });
+      openManageMembers(groupId, document.getElementById('membersSectionTitle').innerText);
+      loadGroups();
+    }
+
+    function selectGroupForPost(groupId) {
+      document.getElementById('postGroupSelect').value = groupId;
+      loadGroupMessages();
+      document.getElementById('postMessageSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function toggleMsgFields(type) {
+      document.getElementById('msgPhotoRow').style.display = (type === 'photo' || type === 'text_photo_link') ? 'flex' : 'none';
+      document.getElementById('msgVideoRow').style.display = type === 'video' ? 'flex' : 'none';
+      document.getElementById('msgLinkRow').style.display = type === 'text_photo_link' ? 'flex' : 'none';
+    }
+
+    async function sendGroupMessage(e) {
+      e.preventDefault();
+      const groupId = document.getElementById('postGroupSelect').value;
+      const personaId = document.getElementById('postPersonaSelect').value;
+      const type = document.getElementById('postMsgType').value;
+
+      if (!groupId || !personaId) return alert('Select a group and persona.');
+
+      const formData = new FormData();
+      formData.append('sender_profile_id', personaId);
+      formData.append('message_type', type);
+      formData.append('message_text', document.getElementById('msgText').value.trim());
+      formData.append('required_ads', document.getElementById('msgAds').value);
+
+      if (type === 'photo' || type === 'text_photo_link') {
+        const file = document.getElementById('msgPhotoFile').files[0];
+        if (file) formData.append('group_media', file);
+      }
+      if (type === 'video') {
+        formData.append('bunny_video_url', document.getElementById('msgVideoUrl').value.trim());
+      }
+      if (type === 'text_photo_link') {
+        formData.append('link_url', document.getElementById('msgLinkUrl').value.trim());
+        formData.append('link_button_text', document.getElementById('msgLinkBtnText').value.trim() || 'Open Link');
+      }
+
+      const res = await adminFetch(`/api/groups/${groupId}/messages`, { method: 'POST', body: formData });
+      if (res && res.ok) {
+        alert('Message sent to group!');
+        document.getElementById('groupMsgForm').reset();
+        toggleMsgFields('text');
+        loadGroupMessages();
+      } else {
+        const err = await res.json();
+        alert('Error: ' + (err.error || 'Failed to send'));
+      }
+    }
+
+    async function loadGroupMessages() {
+      const groupId = document.getElementById('postGroupSelect').value;
+      if (!groupId) return;
+
+      const res = await adminFetch(`/api/groups/${groupId}/messages?admin=true`);
+      if (!res || !res.ok) return;
+      const msgs = await res.json();
+
+      document.getElementById('groupMessagesBody').innerHTML = msgs.map(m => `
+        <tr>
+          <td><strong>${m.persona_name}</strong></td>
+          <td><span class="badge active">${m.message_type}</span></td>
+          <td>
+            ${m.message_text || ''}
+            ${m.link_url ? `<br/><a href="${m.link_url}" target="_blank" style="color:#38bdf8;">${m.link_url}</a>` : ''}
+          </td>
+          <td>👁 ${m.views_count}</td>
+          <td>👍 ${m.like_count} • ❤️ ${m.love_count} • 😡 ${m.angry_count}</td>
+          <td><button class="btn-sm btn-red" onclick="deleteGroupMessage(${m.id})">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function deleteGroupMessage(msgId) {
+      if (!confirm('Delete this group message?')) return;
+      await adminFetch(`/api/groups/messages/${msgId}`, { method: 'DELETE' });
+      loadGroupMessages();
+    }
+
+    async function deleteGroup(id) {
+      if (!confirm('Delete this group and all its messages?')) return;
+      await adminFetch(`/api/groups/${id}`, { method: 'DELETE' });
+      loadGroups();
+    }
+
+    window.onload = initPage;
+  </script>
+</body>
+</html>
