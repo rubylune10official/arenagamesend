@@ -10,12 +10,28 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function setupSocket() {
+  socket.on('connect', () => {
+    socket.emit('register_session', { type: 'admin', id: currentProfileId });
+    if (currentConversationId) {
+      socket.emit('join_conversation', { conversation_id: currentConversationId });
+    }
+  });
+
   socket.emit('register_session', { type: 'admin', id: currentProfileId });
+
+  // Keep persona reliably marked Online while dashboard tab is open
+  setInterval(() => {
+    if (socket.connected && currentProfileId) {
+      socket.emit('admin_heartbeat', { profile_id: currentProfileId });
+    }
+  }, 10000);
 
   socket.on('new_message', (msg) => {
     if (msg.conversation_id === currentConversationId) {
       renderSingleMessage(msg);
-      socket.emit('mark_seen', { conversation_id: currentConversationId, message_ids: [msg.id] });
+      if (msg.sender_type === 'user') {
+        socket.emit('mark_seen', { conversation_id: currentConversationId, message_ids: [msg.id] });
+      }
     }
     loadConversations();
   });
@@ -78,12 +94,17 @@ function formatLastSeen(timestamp) {
 
 function handleTyping() {
   if (!currentConversationId) return;
-  socket.emit('typing', { conversation_id: currentConversationId, is_typing: true });
+  const input = document.getElementById('msgInput');
+  const hasText = input.value.trim().length > 0;
+
+  socket.emit('typing', { conversation_id: currentConversationId, is_typing: hasText });
 
   clearTimeout(typingTimeout);
-  typingTimeout = setTimeout(() => {
-    socket.emit('typing', { conversation_id: currentConversationId, is_typing: false });
-  }, 2000);
+  if (hasText) {
+    typingTimeout = setTimeout(() => {
+      socket.emit('typing', { conversation_id: currentConversationId, is_typing: false });
+    }, 2500);
+  }
 }
 
 async function loadProfiles() {
@@ -192,6 +213,7 @@ function renderMessageHtml(m) {
 }
 
 function renderSingleMessage(m) {
+  if (document.getElementById(`msg-${m.id}`)) return;
   const feed = document.getElementById('messageFeed');
   feed.insertAdjacentHTML('beforeend', renderMessageHtml(m));
   feed.scrollTop = feed.scrollHeight;
@@ -203,6 +225,7 @@ async function sendTextMessage() {
   if (!text || !currentConversationId) return;
 
   input.value = '';
+  clearTimeout(typingTimeout);
   socket.emit('typing', { conversation_id: currentConversationId, is_typing: false });
 
   await adminFetch('/api/messages/send', {
