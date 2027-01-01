@@ -112,6 +112,11 @@
       background: #dc2626;
     }
 
+    .btn-delete:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     @media (max-width: 600px) {
       .table-search {
         flex: 1 1 100%;
@@ -123,7 +128,7 @@
 <body>
   <div class="app-layout">
     <header class="mobile-topbar">
-      <button class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
+      <button type="button" class="mobile-toggle-btn" onclick="toggleSidebar()" aria-label="Open menu">☰</button>
       <div class="mobile-topbar-title">CHANNELS</div>
       <div style="width: 38px;"></div>
     </header>
@@ -131,7 +136,7 @@
     <aside class="sidebar" id="appSidebar">
       <div class="logo">
         <span>ARENA GAMES</span>
-        <button class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close menu">&times;</button>
+        <button type="button" class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close menu">&times;</button>
       </div>
       <nav>
         <a href="dashboard.html">
@@ -146,13 +151,17 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           Personas
         </a>
+        <a href="folders.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Media Folders
+        </a>
+        <a href="persona-video.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          Persona Video
+        </a>
         <a href="notifications.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           Notifications
-        </a>
-        <a href="truth-dare.html">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          T&amp;D Bank
         </a>
         <a href="channels.html" class="active">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -244,7 +253,7 @@
             <!-- Attach Other Channel Specific Inputs -->
             <div class="form-row" id="channelLinkFieldsRow" style="display: none;">
               <div class="field-group">
-                <label class="field-label" for="promoTitle">Promo Title</label>
+                <label class="field-label" for="promoTitle">Post Title</label>
                 <input type="text" id="promoTitle" placeholder="e.g. Play new game on this channel!" />
               </div>
               <div class="field-group">
@@ -286,7 +295,7 @@
           </form>
         </section>
 
-        <!-- 3. Active Channels Table -->
+        <!-- 3. Active Channels Table (With Delete Option) -->
         <section class="table-container">
           <h3>Active Broadcast Channels</h3>
           <div class="table-scroll">
@@ -298,6 +307,7 @@
                   <th>Visibility</th>
                   <th>Followers</th>
                   <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="channelsTableBody"></tbody>
@@ -333,6 +343,7 @@
 
   <script src="js/auth-guard.js"></script>
   <script>
+    let allChannels = [];
     let allPostsCache = [];
 
     function escapeHtml(str) {
@@ -363,9 +374,9 @@
     async function loadChannels() {
       const res = await adminFetch('/api/channels?include_private=true');
       if (!res || !res.ok) return;
-      const channels = await res.json();
+      allChannels = await res.json();
 
-      const optionsHtml = channels.map(c =>
+      const optionsHtml = allChannels.map(c =>
         `<option value="${c.id}">${escapeHtml(c.name)} (${c.visibility === 'private' ? '🔒 Private' : 'Public'})</option>`
       ).join('');
 
@@ -373,20 +384,55 @@
       document.getElementById('targetChannelSelect').innerHTML = optionsHtml;
 
       const tbody = document.getElementById('channelsTableBody');
-      if (channels.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8;">No channels created yet.</td></tr>';
+      if (allChannels.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8;">No channels created yet.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = channels.map(c => `
+      tbody.innerHTML = allChannels.map(c => `
         <tr>
           <td><strong>${escapeHtml(c.name)}</strong></td>
           <td>@${escapeHtml(c.slug)}</td>
           <td><span class="badge ${escapeHtml(c.visibility || 'public')}">${escapeHtml((c.visibility || 'public').toUpperCase())}</span></td>
           <td>${c.followers_count || 0} followers</td>
           <td><span class="badge active">${escapeHtml(c.status)}</span></td>
+          <td>
+            <button type="button" class="btn-delete" onclick="deleteChannel(${c.id}, this)">Delete</button>
+          </td>
         </tr>
       `).join('');
+    }
+
+    async function deleteChannel(channelId, btnEl) {
+      const channel = allChannels.find(c => String(c.id) === String(channelId));
+      const name = channel ? channel.name : `#${channelId}`;
+
+      if (!confirm(`Are you sure you want to permanently delete "${name}" and ALL of its posts and followers?`)) {
+        return;
+      }
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerText = 'Deleting...';
+      }
+
+      try {
+        const res = await adminFetch(`/api/channels/${channelId}`, { method: 'DELETE' });
+        if (res && res.ok) {
+          await loadChannels();
+          await loadAllPosts();
+        } else if (res) {
+          const err = await res.json().catch(() => ({}));
+          alert('Failed to delete channel: ' + (err.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Error deleting channel: ' + err.message);
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerText = 'Delete';
+        }
+      }
     }
 
     async function loadAllPosts() {
@@ -431,7 +477,7 @@
             <td>${targetInfo}</td>
             <td style="font-size:0.8rem; color:#94a3b8; white-space:nowrap;">${new Date(p.created_at).toLocaleString()}</td>
             <td>
-              <button class="btn-delete" onclick="deletePost(${p.id})">Delete</button>
+              <button type="button" class="btn-delete" onclick="deletePost(${p.id}, this)">Delete</button>
             </td>
           </tr>
         `;
@@ -485,8 +531,8 @@
         if (res && res.ok) {
           document.getElementById('createChannelForm').reset();
           loadChannels();
-        } else {
-          const err = await res.json();
+        } else if (res) {
+          const err = await res.json().catch(() => ({}));
           alert(err.error || 'Failed to create channel');
         }
       } finally {
@@ -535,8 +581,8 @@
           previewPostImage({ files: [] });
           togglePostInputs('text');
           loadAllPosts();
-        } else {
-          const err = await res.json();
+        } else if (res) {
+          const err = await res.json().catch(() => ({}));
           alert('Error publishing post: ' + (err.error || 'Unknown error'));
         }
       } finally {
@@ -545,13 +591,25 @@
       }
     }
 
-    async function deletePost(postId) {
+    async function deletePost(postId, btnEl) {
       if (!confirm('Are you sure you want to permanently delete this post?')) return;
-      const res = await adminFetch(`/api/channels/posts/${postId}`, { method: 'DELETE' });
-      if (res && res.ok) {
-        loadAllPosts();
-      } else {
-        alert('Failed to delete post.');
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerText = 'Deleting...';
+      }
+
+      try {
+        const res = await adminFetch(`/api/channels/posts/${postId}`, { method: 'DELETE' });
+        if (res && res.ok) {
+          loadAllPosts();
+        } else {
+          alert('Failed to delete post.');
+        }
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerText = 'Delete';
+        }
       }
     }
 
