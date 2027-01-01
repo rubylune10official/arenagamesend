@@ -5,13 +5,7 @@ const { uploadAudio } = require('../middleware/upload');
 const { sendNotificationToUser } = require('../services/notificationService');
 const { triggerPersonaAutoReply } = require('../services/autoReplyService');
 
-function notifyUserIfAway(io, conv, senderId, messageType, messageText) {
-  const isViewing = io && typeof io.isUserActivelyViewing === 'function'
-    ? io.isUserActivelyViewing(conv.id, conv.app_user_id)
-    : false;
-
-  if (isViewing) return;
-
+function dispatchPersonaPushNotification(conv, senderId, messageType, messageText) {
   const persona = db.prepare('SELECT display_name FROM admin_profiles WHERE id = ?').get(senderId);
   const personaName = persona ? persona.display_name : 'Arena Chat';
 
@@ -59,6 +53,28 @@ router.post('/send', (req, res) => {
 
   db.prepare("UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(conversation_id);
 
+  // Enrich payload with media fields so real-time bubbles render immediately
+  let mediaExtras = {};
+  if (media_id) {
+    const med = db.prepare('SELECT * FROM media WHERE id = ?').get(media_id);
+    const unlock = db.prepare('SELECT * FROM media_unlocks WHERE media_id = ? AND user_id = ?').get(media_id, conv.app_user_id);
+    const userRow = db.prepare('SELECT is_premium, premium_expires_at FROM users WHERE id = ?').get(conv.app_user_id);
+    const isPremium = userRow && userRow.is_premium === 1 && userRow.premium_expires_at > now;
+
+    if (med) {
+      mediaExtras = {
+        file_url: med.file_url || med.file_path || '',
+        file_path: med.file_path || med.file_url || '',
+        thumbnail_url: med.thumbnail_url || med.blurred_preview_url || '',
+        blurred_preview_url: med.blurred_preview_url || med.thumbnail_url || '',
+        required_ads: isPremium ? 0 : (med.required_ads || 0),
+        actual_media_type: med.media_type,
+        completed_ads: unlock ? unlock.completed_ads : 0,
+        unlock_status: isPremium || med.required_ads === 0 ? 'unlocked' : (unlock ? unlock.unlock_status : 'locked')
+      };
+    }
+  }
+
   const message = {
     id: insert.lastInsertRowid,
     conversation_id: parseInt(conversation_id),
@@ -69,14 +85,20 @@ router.post('/send', (req, res) => {
     media_id: media_id || null,
     audio_url: '',
     sent_at: now,
-    expires_at: expiresAt
+    expires_at: expiresAt,
+    ...mediaExtras
   };
 
   const io = req.app.get('io');
-  if (io) io.to(`conversation_${conversation_id}`).emit('new_message', message);
+  if (io) {
+    io.to(`conversation_${conversation_id}`)
+      .to(`user_${conv.app_user_id}`)
+      .to('admin_panel')
+      .emit('new_message', message);
+  }
 
   if (sender_type === 'admin') {
-    notifyUserIfAway(io, conv, sender_id, type, message_text);
+    dispatchPersonaPushNotification(conv, sender_id, type, message_text);
   } else if (sender_type === 'user') {
     triggerPersonaAutoReply(io, conv);
   }
@@ -120,10 +142,15 @@ router.post('/send-audio', uploadAudio, (req, res) => {
     };
 
     const io = req.app.get('io');
-    if (io) io.to(`conversation_${conversation_id}`).emit('new_message', message);
+    if (io) {
+      io.to(`conversation_${conversation_id}`)
+        .to(`user_${conv.app_user_id}`)
+        .to('admin_panel')
+        .emit('new_message', message);
+    }
 
     if (sender_type === 'admin') {
-      notifyUserIfAway(io, conv, sender_id, 'audio', 'Voice message');
+      dispatchPersonaPushNotification(conv, sender_id, 'audio', 'Voice message');
     } else if (sender_type === 'user') {
       triggerPersonaAutoReply(io, conv);
     }
@@ -167,7 +194,7 @@ router.get('/conversations', (req, res) => {
   }
 });
 
-// 4. Fetch Active Messages (Auto-unlocks media for Premium Users)
+// 4. Fetch Active Messages
 router.get('/:conversation_id', (req, res) => {
   const { conversation_id } = req.params;
   const now = Date.now();
