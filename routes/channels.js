@@ -97,8 +97,7 @@ router.delete('/posts/:postId', verifyAdmin, (req, res) => {
 
     db.prepare('DELETE FROM channel_posts WHERE id = ?').run(postId);
 
-    // Clean up local image file from uploads/photos
-    if (post.media_url && post.media_url.startsWith('/uploads/')) {
+    if (post.media_url && post.media_url.startsWith('/uploads/') && !post.media_url.includes('/uploads/folders/')) {
       const filePath = path.resolve(__dirname, '..', post.media_url.replace(/^\//, ''));
       if (fs.existsSync(filePath)) {
         try { fs.unlinkSync(filePath); } catch (_) {}
@@ -230,7 +229,6 @@ router.post('/:id/posts', verifyAdmin, uploadChannelMedia, (req, res) => {
       parseInt(required_ads) || 0
     );
 
-    // Notify followers
     const channel = db.prepare('SELECT name FROM channels WHERE id = ?').get(channelId);
     const followers = db.prepare('SELECT user_id FROM channel_followers WHERE channel_id = ?').all(channelId);
 
@@ -250,6 +248,46 @@ router.post('/:id/posts', verifyAdmin, uploadChannelMedia, (req, res) => {
     return res.status(201).json({ id: insert.lastInsertRowid, success: true });
   } catch (err) {
     return res.status(500).json({ error: err.message });
+  }
+});
+
+// 9. Admin: Delete an Existing Channel (Cascades posts, followers, reactions & cleans up images)
+router.delete('/:id', verifyAdmin, (req, res) => {
+  const channelId = parseInt(req.params.id);
+
+  try {
+    const channel = db.prepare('SELECT id, profile_picture FROM channels WHERE id = ?').get(channelId);
+    if (!channel) {
+      return res.status(404).json({ error: 'Channel not found.' });
+    }
+
+    const postMedia = db.prepare('SELECT media_url FROM channel_posts WHERE channel_id = ?').all(channelId);
+
+    db.transaction(() => {
+      db.prepare('UPDATE channel_posts SET target_channel_id = NULL WHERE target_channel_id = ?').run(channelId);
+      db.prepare('DELETE FROM channels WHERE id = ?').run(channelId);
+    })();
+
+    if (channel.profile_picture && channel.profile_picture.startsWith('/uploads/')) {
+      const picPath = path.resolve(__dirname, '..', channel.profile_picture.replace(/^\//, ''));
+      if (fs.existsSync(picPath)) {
+        try { fs.unlinkSync(picPath); } catch (_) {}
+      }
+    }
+
+    postMedia.forEach(p => {
+      if (p.media_url && p.media_url.startsWith('/uploads/') && !p.media_url.includes('/uploads/folders/')) {
+        const mediaPath = path.resolve(__dirname, '..', p.media_url.replace(/^\//, ''));
+        if (fs.existsSync(mediaPath)) {
+          try { fs.unlinkSync(mediaPath); } catch (_) {}
+        }
+      }
+    });
+
+    return res.json({ success: true, message: 'Channel and all its posts deleted successfully.' });
+  } catch (err) {
+    console.error('[Delete Channel Error]', err);
+    return res.status(500).json({ error: 'Failed to delete channel: ' + err.message });
   }
 });
 
