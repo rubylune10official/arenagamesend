@@ -220,19 +220,27 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 16. Auto-Reply Folder Media Items
+    -- 16. Auto-Reply Folder Items (Supports Text, Photo & Video)
     CREATE TABLE IF NOT EXISTS folder_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       folder_id INTEGER NOT NULL REFERENCES media_folders(id) ON DELETE CASCADE,
-      item_type TEXT CHECK(item_type IN ('photo', 'video')) NOT NULL,
+      item_type TEXT CHECK(item_type IN ('text', 'photo', 'video')) NOT NULL,
       title TEXT DEFAULT '',
-      file_url TEXT NOT NULL,
+      file_url TEXT DEFAULT '',
       thumbnail_url TEXT DEFAULT '',
       required_ads INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 17. Groups (Created by Admin, Persona-Only Posting)
+    -- 17. Auto-Reply Sequence Progress Logs
+    CREATE TABLE IF NOT EXISTS auto_reply_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+      folder_item_id INTEGER NOT NULL REFERENCES folder_items(id) ON DELETE CASCADE,
+      sent_at INTEGER NOT NULL
+    );
+
+    -- 18. Groups (Created by Admin, Persona-Only Posting)
     CREATE TABLE IF NOT EXISTS groups (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -242,7 +250,7 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 18. Group Members (Joined Mobile Users)
+    -- 19. Group Members (Joined Mobile Users)
     CREATE TABLE IF NOT EXISTS group_members (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
@@ -251,7 +259,7 @@ function initializeDatabase() {
       UNIQUE(group_id, user_id)
     );
 
-    -- 19. Group Messages (Sent as Selected Persona)
+    -- 20. Group Messages (Sent as Selected Persona)
     CREATE TABLE IF NOT EXISTS group_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
@@ -265,7 +273,7 @@ function initializeDatabase() {
       created_at INTEGER NOT NULL
     );
 
-    -- 20. Group Message Views (Unique view per user per message)
+    -- 21. Group Message Views (Unique view per user per message)
     CREATE TABLE IF NOT EXISTS group_message_views (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       message_id INTEGER NOT NULL REFERENCES group_messages(id) ON DELETE CASCADE,
@@ -274,7 +282,7 @@ function initializeDatabase() {
       UNIQUE(message_id, user_id)
     );
 
-    -- 21. Group Message Reactions (like, love, angry)
+    -- 22. Group Message Reactions (like, love, angry)
     CREATE TABLE IF NOT EXISTS group_message_reactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       message_id INTEGER NOT NULL REFERENCES group_messages(id) ON DELETE CASCADE,
@@ -284,7 +292,7 @@ function initializeDatabase() {
       UNIQUE(message_id, user_id)
     );
 
-    -- 22. Group Media Ad Unlocks
+    -- 23. Group Media Ad Unlocks
     CREATE TABLE IF NOT EXISTS group_media_unlocks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       message_id INTEGER NOT NULL REFERENCES group_messages(id) ON DELETE CASCADE,
@@ -401,6 +409,41 @@ function initializeDatabase() {
     db.exec("PRAGMA foreign_keys = ON;");
   }
 
+  // Migrate folder_items table safely if existing DB lacks 'text'
+  try {
+    const fiInfo = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='folder_items'").get();
+    if (fiInfo && !fiInfo.sql.includes("'text'")) {
+      db.exec("PRAGMA foreign_keys = OFF;");
+      db.exec("PRAGMA legacy_alter_table = ON;");
+      db.transaction(() => {
+        db.exec("ALTER TABLE folder_items RENAME TO folder_items_backup;");
+        db.exec(`
+          CREATE TABLE folder_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            folder_id INTEGER NOT NULL REFERENCES media_folders(id) ON DELETE CASCADE,
+            item_type TEXT CHECK(item_type IN ('text', 'photo', 'video')) NOT NULL,
+            title TEXT DEFAULT '',
+            file_url TEXT DEFAULT '',
+            thumbnail_url TEXT DEFAULT '',
+            required_ads INTEGER DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+          );
+        `);
+        db.exec(`
+          INSERT INTO folder_items (id, folder_id, item_type, title, file_url, thumbnail_url, required_ads, created_at)
+          SELECT id, folder_id, item_type, title, COALESCE(file_url, ''), COALESCE(thumbnail_url, ''), required_ads, created_at FROM folder_items_backup;
+        `);
+        db.exec("DROP TABLE folder_items_backup;");
+      })();
+      db.exec("PRAGMA legacy_alter_table = OFF;");
+      db.exec("PRAGMA foreign_keys = ON;");
+      console.log('[Database] Migrated folder_items table to support text messages.');
+    }
+  } catch (err) {
+    db.exec("PRAGMA legacy_alter_table = OFF;");
+    db.exec("PRAGMA foreign_keys = ON;");
+  }
+
   // Performance Indexes
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_messages_expiry ON messages(expires_at);
@@ -408,6 +451,7 @@ function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id);
     CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
     CREATE INDEX IF NOT EXISTS idx_group_messages_group ON group_messages(group_id);
+    CREATE INDEX IF NOT EXISTS idx_auto_reply_logs_conv ON auto_reply_logs(conversation_id);
   `);
 
   // =========================================================================
