@@ -231,6 +231,68 @@ function initializeDatabase() {
       required_ads INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 17. Groups (Created by Admin, Persona-Only Posting)
+    CREATE TABLE IF NOT EXISTS groups (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      photo_url TEXT DEFAULT '',
+      description TEXT DEFAULT '',
+      status TEXT CHECK(status IN ('active', 'inactive')) DEFAULT 'active',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- 18. Group Members (Joined Mobile Users)
+    CREATE TABLE IF NOT EXISTS group_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(group_id, user_id)
+    );
+
+    -- 19. Group Messages (Sent as Selected Persona)
+    CREATE TABLE IF NOT EXISTS group_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+      sender_profile_id INTEGER NOT NULL REFERENCES admin_profiles(id) ON DELETE CASCADE,
+      message_type TEXT CHECK(message_type IN ('text', 'photo', 'video', 'text_photo_link')) NOT NULL,
+      message_text TEXT DEFAULT '',
+      media_url TEXT DEFAULT '',
+      link_url TEXT DEFAULT '',
+      link_button_text TEXT DEFAULT 'Open Link',
+      required_ads INTEGER DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+
+    -- 20. Group Message Views (Unique view per user per message)
+    CREATE TABLE IF NOT EXISTS group_message_views (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      message_id INTEGER NOT NULL REFERENCES group_messages(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(message_id, user_id)
+    );
+
+    -- 21. Group Message Reactions (like, love, angry)
+    CREATE TABLE IF NOT EXISTS group_message_reactions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      message_id INTEGER NOT NULL REFERENCES group_messages(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reaction_type TEXT CHECK(reaction_type IN ('like', 'love', 'angry')) NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(message_id, user_id)
+    );
+
+    -- 22. Group Media Ad Unlocks
+    CREATE TABLE IF NOT EXISTS group_media_unlocks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      message_id INTEGER NOT NULL REFERENCES group_messages(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      completed_ads INTEGER DEFAULT 0,
+      unlock_status TEXT CHECK(unlock_status IN ('locked', 'unlocked')) DEFAULT 'locked',
+      UNIQUE(message_id, user_id)
+    );
   `;
 
   db.exec(schema);
@@ -263,7 +325,7 @@ function initializeDatabase() {
   try { db.exec("ALTER TABLE channel_posts ADD COLUMN game_url TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE channel_posts ADD COLUMN target_channel_id INTEGER DEFAULT NULL;"); } catch (_) {}
 
-  // Migrate messages table safely if existing DB lacks 'audio' or still contains old td_* check
+  // Migrate messages table safely if existing DB lacks 'audio'
   try {
     const tableInfo = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'").get();
     if (tableInfo && !tableInfo.sql.includes("'audio'")) {
@@ -295,15 +357,13 @@ function initializeDatabase() {
       })();
       db.exec("PRAGMA legacy_alter_table = OFF;");
       db.exec("PRAGMA foreign_keys = ON;");
-      console.log('[Database] Migrated messages table to support voice messages.');
     }
   } catch (err) {
     db.exec("PRAGMA legacy_alter_table = OFF;");
     db.exec("PRAGMA foreign_keys = ON;");
-    console.error('[Messages Migration Warning]', err.message);
   }
 
-  // Migrate channel_posts table safely if existing DB lacks 'channel_link' in post_type CHECK constraint
+  // Migrate channel_posts table safely if existing DB lacks 'channel_link'
   try {
     const cpInfo = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='channel_posts'").get();
     if (cpInfo && !cpInfo.sql.includes("'channel_link'")) {
@@ -335,20 +395,19 @@ function initializeDatabase() {
       })();
       db.exec("PRAGMA legacy_alter_table = OFF;");
       db.exec("PRAGMA foreign_keys = ON;");
-      console.log('[Database] Migrated channel_posts table to support channel promo posts.');
     }
   } catch (err) {
     db.exec("PRAGMA legacy_alter_table = OFF;");
     db.exec("PRAGMA foreign_keys = ON;");
-    console.error('[Channel Migration Warning]', err.message);
   }
 
-  // Ensure Performance Indexes Exist
+  // Performance Indexes
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_messages_expiry ON messages(expires_at);
     CREATE INDEX IF NOT EXISTS idx_stories_expiry ON stories(expires_at);
     CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id);
     CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+    CREATE INDEX IF NOT EXISTS idx_group_messages_group ON group_messages(group_id);
   `);
 
   // =========================================================================
