@@ -13,15 +13,24 @@ function triggerPersonaAutoReply(io, conversation) {
     WHERE id = ? AND status = 'active'
   `).get(conversation.admin_profile_id);
 
-  if (!persona || persona.auto_reply_enabled !== 1 || !persona.auto_reply_folder_id) {
-    return; // Auto-reply is disabled or no folder selected for this persona
+  if (!persona) {
+    console.log(`[AutoReply] Skipped: Persona #${conversation.admin_profile_id} not found or inactive.`);
+    return;
+  }
+
+  if (Number(persona.auto_reply_enabled) !== 1 || !persona.auto_reply_folder_id) {
+    console.log(`[AutoReply] Skipped for ${persona.display_name}: enabled=${persona.auto_reply_enabled}, folder=${persona.auto_reply_folder_id}`);
+    return;
   }
 
   const folderItems = db.prepare(`
     SELECT * FROM folder_items WHERE folder_id = ?
   `).all(persona.auto_reply_folder_id);
 
-  if (folderItems.length === 0) return;
+  if (folderItems.length === 0) {
+    console.log(`[AutoReply] Skipped: Folder #${persona.auto_reply_folder_id} is empty.`);
+    return;
+  }
 
   // Smart selection: Prefer items not already sent in this active conversation
   const now = Date.now();
@@ -77,8 +86,8 @@ function triggerPersonaAutoReply(io, conversation) {
       `).run(mediaId, conversation.app_user_id, effectiveAds === 0 ? 'unlocked' : 'locked');
 
       // 3. Insert Message record
-      const msgText = chosenItem.title
-        ? chosenItem.title
+      const msgText = chosenItem.title && chosenItem.title.trim()
+        ? chosenItem.title.trim()
         : (effectiveAds > 0
             ? `Locked ${isVideo ? 'Video' : 'Photo'} (${effectiveAds} Ads to unlock)`
             : (isVideo ? 'Sent a video' : 'Sent a photo'));
@@ -110,25 +119,24 @@ function triggerPersonaAutoReply(io, conversation) {
         expires_at: expiresAt
       };
 
-      // 4. Broadcast via Socket.IO
+      // 4. Broadcast via Socket.IO to chat room, user room, and admin panel
       if (io) {
-        io.to(`conversation_${conversation.id}`).emit('new_message', messagePayload);
+        io.to(`conversation_${conversation.id}`)
+          .to(`user_${conversation.app_user_id}`)
+          .to('admin_panel')
+          .emit('new_message', messagePayload);
       }
 
-      // 5. Push notification if user left the chat
-      const isViewing = io && typeof io.isUserActivelyViewing === 'function'
-        ? io.isUserActivelyViewing(conversation.id, conversation.app_user_id)
-        : false;
+      console.log(`[AutoReply] ${persona.display_name} sent ${chosenItem.item_type} (Media #${mediaId}) to User #${conversation.app_user_id}`);
 
-      if (!isViewing) {
-        const notifBody = isVideo ? 'Sent you a video 🎥' : 'Sent you a photo 📷';
-        sendNotificationToUser(conversation.app_user_id, persona.display_name, notifBody, {
-          type: 'chat_message',
-          conversation_id: conversation.id,
-          admin_profile_id: persona.id,
-          profile_name: persona.display_name
-        });
-      }
+      // 5. Send Push Notification
+      const notifBody = isVideo ? 'Sent you a video 🎥' : 'Sent you a photo 📷';
+      sendNotificationToUser(conversation.app_user_id, persona.display_name, notifBody, {
+        type: 'chat_message',
+        conversation_id: conversation.id,
+        admin_profile_id: persona.id,
+        profile_name: persona.display_name
+      });
     } catch (err) {
       console.error('[AutoReply Error]', err);
     }
