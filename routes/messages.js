@@ -91,6 +91,9 @@ router.post('/send', (req, res) => {
 
   const io = req.app.get('io');
   if (io) {
+    if (sender_type === 'admin' && typeof io.clearTyping === 'function') {
+      io.clearTyping(conversation_id);
+    }
     io.to(`conversation_${conversation_id}`)
       .to(`user_${conv.app_user_id}`)
       .to('admin_panel')
@@ -143,6 +146,9 @@ router.post('/send-audio', uploadAudio, (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
+      if (sender_type === 'admin' && typeof io.clearTyping === 'function') {
+        io.clearTyping(conversation_id);
+      }
       io.to(`conversation_${conversation_id}`)
         .to(`user_${conv.app_user_id}`)
         .to('admin_panel')
@@ -194,7 +200,74 @@ router.get('/conversations', (req, res) => {
   }
 });
 
-// 4. Fetch Active Messages
+// 4A. Real-Time Sync Endpoint (Typing, Online Status, Seen & New Messages)
+router.get('/:conversation_id/sync', (req, res) => {
+  const conversation_id = parseInt(req.params.conversation_id);
+  const after_id = parseInt(req.query.after_id) || 0;
+  const now = Date.now();
+
+  try {
+    const conv = db.prepare(`
+      SELECT c.*, u.is_premium, u.premium_expires_at, p.last_seen AS persona_last_seen
+      FROM conversations c
+      JOIN users u ON c.app_user_id = u.id
+      JOIN admin_profiles p ON c.admin_profile_id = p.id
+      WHERE c.id = ?
+    `).get(conversation_id);
+
+    if (!conv) return res.status(404).json({ error: 'Conversation not found' });
+
+    const isUserPremium = conv.is_premium === 1 && conv.premium_expires_at > now;
+
+    const newMessages = db.prepare(`
+      SELECT 
+        m.id, m.conversation_id, m.sender_type, m.sender_id,
+        m.message_type, m.message_text, m.media_id, m.audio_url,
+        m.sent_at, m.delivered_at, m.seen_at, m.expires_at,
+        COALESCE(NULLIF(med.file_url, ''), med.file_path, '') AS file_url,
+        COALESCE(NULLIF(med.file_path, ''), med.file_url, '') AS file_path,
+        COALESCE(NULLIF(med.thumbnail_url, ''), med.blurred_preview_url, '') AS thumbnail_url,
+        COALESCE(NULLIF(med.blurred_preview_url, ''), med.thumbnail_url, '') AS blurred_preview_url,
+        med.required_ads, med.media_type AS actual_media_type,
+        mu.completed_ads, mu.unlock_status
+      FROM messages m
+      LEFT JOIN media med ON m.media_id = med.id
+      LEFT JOIN media_unlocks mu ON med.id = mu.media_id
+      WHERE m.conversation_id = ? AND m.id > ? AND m.expires_at > ?
+      ORDER BY m.sent_at ASC
+    `).all(conversation_id, after_id, now);
+
+    if (isUserPremium) {
+      newMessages.forEach(m => {
+        if (m.media_id) {
+          m.required_ads = 0;
+          m.unlock_status = 'unlocked';
+        }
+      });
+    }
+
+    const seenIds = db.prepare(`
+      SELECT id FROM messages 
+      WHERE conversation_id = ? AND sender_type = 'user' AND seen_at IS NOT NULL AND expires_at > ?
+    `).all(conversation_id, now).map(r => r.id);
+
+    const io = req.app.get('io');
+    const partnerOnline = io && typeof io.isAdminOnline === 'function' ? io.isAdminOnline(conv.admin_profile_id) : false;
+    const partnerTyping = io && typeof io.isAdminTyping === 'function' ? io.isAdminTyping(conversation_id) : false;
+
+    return res.json({
+      messages: newMessages,
+      partner_online: partnerOnline,
+      partner_last_seen: conv.persona_last_seen || 0,
+      partner_typing: partnerTyping,
+      seen_ids: seenIds
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// 4B. Fetch Active Messages (Auto-unlocks media for Premium Users)
 router.get('/:conversation_id', (req, res) => {
   const { conversation_id } = req.params;
   const now = Date.now();
