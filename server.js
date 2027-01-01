@@ -30,6 +30,7 @@ const uploadFolders = [
   path.join(__dirname, 'uploads/avatars'),
   path.join(__dirname, 'uploads/audio'),
   path.join(__dirname, 'uploads/folders'),
+  path.join(__dirname, 'uploads/groups'),
   path.join(__dirname, 'uploads/thumbnails'),
 ];
 uploadFolders.forEach(folder => {
@@ -42,7 +43,7 @@ uploadFolders.forEach(folder => {
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/admin', express.static(path.join(__dirname, '../admin')));
 
-// 6. REST API Routes (Truth & Dare Removed)
+// 6. REST API Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/profiles', require('./routes/profiles'));
@@ -53,6 +54,7 @@ app.use('/api/stories', require('./routes/stories'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/folders', require('./routes/folders'));
 app.use('/api/persona-video', require('./routes/persona-video'));
+app.use('/api/groups', require('./routes/groups'));
 
 // Health Check
 app.get('/api/health', (req, res) => {
