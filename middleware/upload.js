@@ -6,9 +6,10 @@ const photoDir = path.resolve(__dirname, '../uploads/photos');
 const avatarDir = path.resolve(__dirname, '../uploads/avatars');
 const audioDir = path.resolve(__dirname, '../uploads/audio');
 const folderDir = path.resolve(__dirname, '../uploads/folders');
+const groupDir = path.resolve(__dirname, '../uploads/groups');
 const thumbDir = path.resolve(__dirname, '../uploads/thumbnails');
 
-[photoDir, avatarDir, audioDir, folderDir, thumbDir].forEach(dir => {
+[photoDir, avatarDir, audioDir, folderDir, groupDir, thumbDir].forEach(dir => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
 
@@ -20,6 +21,8 @@ const storage = multer.diskStorage({
       cb(null, audioDir);
     } else if (file.fieldname === 'folder_photo') {
       cb(null, folderDir);
+    } else if (file.fieldname === 'group_photo' || file.fieldname === 'group_media') {
+      cb(null, groupDir);
     } else {
       cb(null, photoDir);
     }
@@ -80,5 +83,7 @@ module.exports = {
   uploadAvatar: handleUploadError(uploadImg.single('profile_picture')),
   uploadChannelMedia: handleUploadError(uploadImg.single('media_file')),
   uploadFolderPhoto: handleUploadError(uploadImg.single('folder_photo')),
+  uploadGroupPhoto: handleUploadError(uploadImg.single('group_photo')),
+  uploadGroupMsgMedia: handleUploadError(uploadImg.single('group_media')),
   uploadAudio: handleUploadError(uploadAud.single('audio')),
 };
