@@ -7,10 +7,11 @@ const { uploadAvatar } = require('../middleware/upload');
 // 1. Get all active personas with unread counts, conversation IDs & Auto-Reply settings
 router.get('/', (req, res) => {
   const currentUserId = parseInt(req.query.current_user_id) || 0;
+  const includeInactive = req.query.include_inactive === 'true';
   const now = Date.now();
 
   try {
-    const profiles = db.prepare(`
+    let sql = `
       SELECT 
         p.id,
         p.display_name,
@@ -37,9 +38,23 @@ router.get('/', (req, res) => {
          WHERE c.admin_profile_id = p.id AND c.app_user_id = ? AND m.sender_type = 'admin' AND m.seen_at IS NULL AND m.expires_at > ?) AS unread_count
       FROM admin_profiles p
       LEFT JOIN media_folders mf ON p.auto_reply_folder_id = mf.id
-      WHERE p.status = 'active'
-      ORDER BY p.id ASC
-    `).all(currentUserId, currentUserId, now, currentUserId, now, currentUserId, now);
+    `;
+
+    if (!includeInactive) {
+      sql += ` WHERE p.status = 'active'`;
+    }
+
+    sql += ` ORDER BY p.id ASC`;
+
+    const profiles = db.prepare(sql).all(
+      currentUserId,
+      currentUserId,
+      now,
+      currentUserId,
+      now,
+      currentUserId,
+      now
+    );
 
     return res.json(profiles);
   } catch (err) {
@@ -69,7 +84,9 @@ router.post('/create', verifyAdmin, uploadAvatar, (req, res) => {
       display_name: display_name.trim(),
       username: username.trim().toLowerCase(),
       profile_picture: profilePic,
-      status: 'active'
+      status: 'active',
+      auto_reply_enabled: 0,
+      auto_reply_folder_id: null
     });
   } catch (err) {
     return res.status(409).json({ error: 'A profile with this username already exists.' });
@@ -81,24 +98,37 @@ router.put('/:id', verifyAdmin, (req, res) => {
   const { display_name, bio, status, auto_reply_enabled, auto_reply_folder_id } = req.body;
 
   try {
+    const existing = db.prepare('SELECT * FROM admin_profiles WHERE id = ?').get(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Profile not found.' });
+    }
+
+    const nextDisplayName = display_name !== undefined ? display_name : existing.display_name;
+    const nextBio = bio !== undefined ? bio : existing.bio;
+    const nextStatus = status !== undefined ? status : existing.status;
+    const nextArEnabled = auto_reply_enabled !== undefined
+      ? (auto_reply_enabled === true || auto_reply_enabled === 1 || auto_reply_enabled === '1' ? 1 : 0)
+      : existing.auto_reply_enabled;
+    const nextArFolder = auto_reply_folder_id !== undefined
+      ? (auto_reply_folder_id ? parseInt(auto_reply_folder_id) : null)
+      : existing.auto_reply_folder_id;
+
     db.prepare(`
       UPDATE admin_profiles 
-      SET display_name = COALESCE(?, display_name),
-          bio = COALESCE(?, bio),
-          status = COALESCE(?, status),
-          auto_reply_enabled = COALESCE(?, auto_reply_enabled),
+      SET display_name = ?,
+          bio = ?,
+          status = ?,
+          auto_reply_enabled = ?,
           auto_reply_folder_id = ?
       WHERE id = ?
-    `).run(
-      display_name || null,
-      bio || null,
-      status || null,
-      auto_reply_enabled !== undefined ? (auto_reply_enabled ? 1 : 0) : null,
-      auto_reply_folder_id !== undefined ? (auto_reply_folder_id ? parseInt(auto_reply_folder_id) : null) : null,
-      req.params.id
-    );
+    `).run(nextDisplayName, nextBio, nextStatus, nextArEnabled, nextArFolder, req.params.id);
 
-    return res.json({ success: true, message: 'Profile updated successfully.' });
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully.',
+      auto_reply_enabled: nextArEnabled,
+      auto_reply_folder_id: nextArFolder
+    });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to update profile: ' + err.message });
   }
@@ -114,6 +144,7 @@ router.post('/conversation/open', (req, res) => {
   }
 
   try {
+    // Ensure user exists in SQLite (prevents FOREIGN KEY crash after DB reset)
     let user = app_user_id ? db.prepare('SELECT id FROM users WHERE id = ?').get(app_user_id) : null;
     if (!user) {
       const fallbackName = `player_${Date.now().toString().slice(-4)}`;
