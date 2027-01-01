@@ -103,17 +103,16 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 6. Messages Table (Supports Text, Photo, Video, Audio, Truth & Dare - 24h Expiry)
+    -- 6. Messages Table (Text, Photo, Video, Voice/Audio - 24h Expiry)
     CREATE TABLE IF NOT EXISTS messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
       sender_type TEXT CHECK(sender_type IN ('user', 'admin')) NOT NULL,
       sender_id INTEGER NOT NULL,
-      message_type TEXT CHECK(message_type IN ('text', 'photo', 'video', 'audio', 'td_invite', 'td_card')) NOT NULL DEFAULT 'text',
+      message_type TEXT CHECK(message_type IN ('text', 'photo', 'video', 'audio')) NOT NULL DEFAULT 'text',
       message_text TEXT,
       media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
       audio_url TEXT DEFAULT '',
-      td_payload TEXT,
       sent_at INTEGER NOT NULL,
       delivered_at INTEGER,
       seen_at INTEGER,
@@ -154,28 +153,7 @@ function initializeDatabase() {
       expires_at INTEGER NOT NULL
     );
 
-    -- 10. In-Chat Truth & Dare Sessions
-    CREATE TABLE IF NOT EXISTS truth_dare_sessions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-      app_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      admin_profile_id INTEGER NOT NULL REFERENCES admin_profiles(id) ON DELETE CASCADE,
-      current_turn TEXT CHECK(current_turn IN ('user', 'admin')) NOT NULL,
-      game_status TEXT CHECK(game_status IN ('pending', 'active', 'ended')) DEFAULT 'pending',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      ended_at DATETIME
-    );
-
-    -- 11. Truth & Dare Question Bank
-    CREATE TABLE IF NOT EXISTS truth_dare_questions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      question_text TEXT NOT NULL,
-      category TEXT CHECK(category IN ('truth', 'dare')) NOT NULL,
-      status TEXT CHECK(status IN ('active', 'inactive')) DEFAULT 'active',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- 12. Channels (Public & Private Visibility)
+    -- 10. Channels (Public & Private Visibility)
     CREATE TABLE IF NOT EXISTS channels (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -187,7 +165,7 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 13. Channel Followers
+    -- 11. Channel Followers
     CREATE TABLE IF NOT EXISTS channel_followers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
@@ -196,7 +174,7 @@ function initializeDatabase() {
       UNIQUE(channel_id, user_id)
     );
 
-    -- 14. Channel Posts (Supports Text, Photo, Bunny Video, Game Posts, and Channel Link Posts)
+    -- 12. Channel Posts (Text, Photo, Bunny Video, Game Posts, and Channel Link Posts)
     CREATE TABLE IF NOT EXISTS channel_posts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
@@ -212,7 +190,7 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 15. Post Reactions
+    -- 13. Post Reactions
     CREATE TABLE IF NOT EXISTS post_reactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       post_id INTEGER NOT NULL REFERENCES channel_posts(id) ON DELETE CASCADE,
@@ -222,7 +200,7 @@ function initializeDatabase() {
       UNIQUE(post_id, user_id)
     );
 
-    -- 16. In-App & Push Notifications
+    -- 14. In-App & Push Notifications
     CREATE TABLE IF NOT EXISTS notifications (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -234,7 +212,7 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 17. Auto-Reply Media Folders
+    -- 15. Auto-Reply Media Folders
     CREATE TABLE IF NOT EXISTS media_folders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL UNIQUE,
@@ -242,7 +220,7 @@ function initializeDatabase() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- 18. Auto-Reply Folder Media Items
+    -- 16. Auto-Reply Folder Media Items
     CREATE TABLE IF NOT EXISTS folder_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       folder_id INTEGER NOT NULL REFERENCES media_folders(id) ON DELETE CASCADE,
@@ -258,6 +236,14 @@ function initializeDatabase() {
   db.exec(schema);
 
   // =========================================================================
+  // REMOVE LEGACY TRUTH & DARE RECORDS / TABLES
+  // =========================================================================
+  try { db.exec("DELETE FROM messages WHERE message_type IN ('td_card', 'td_invite');"); } catch (_) {}
+  try { db.exec("DROP TABLE IF EXISTS truth_dare_turns;"); } catch (_) {}
+  try { db.exec("DROP TABLE IF EXISTS truth_dare_sessions;"); } catch (_) {}
+  try { db.exec("DROP TABLE IF EXISTS truth_dare_questions;"); } catch (_) {}
+
+  // =========================================================================
   // AUTOMATIC SCHEMA MIGRATIONS (Protects existing databases from crashes)
   // =========================================================================
   try { db.exec("ALTER TABLE users ADD COLUMN last_seen INTEGER DEFAULT 0;"); } catch (_) {}
@@ -267,19 +253,17 @@ function initializeDatabase() {
   try { db.exec("ALTER TABLE admin_profiles ADD COLUMN last_seen INTEGER DEFAULT 0;"); } catch (_) {}
   try { db.exec("ALTER TABLE admin_profiles ADD COLUMN auto_reply_enabled INTEGER DEFAULT 0;"); } catch (_) {}
   try { db.exec("ALTER TABLE admin_profiles ADD COLUMN auto_reply_folder_id INTEGER DEFAULT NULL;"); } catch (_) {}
-  try { db.exec("ALTER TABLE messages ADD COLUMN td_payload TEXT;"); } catch (_) {}
   try { db.exec("ALTER TABLE messages ADD COLUMN audio_url TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE media ADD COLUMN file_path TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE media ADD COLUMN file_url TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE media ADD COLUMN blurred_preview_url TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE media ADD COLUMN thumbnail_url TEXT DEFAULT '';"); } catch (_) {}
-  try { db.exec("ALTER TABLE truth_dare_sessions ADD COLUMN conversation_id INTEGER DEFAULT 0;"); } catch (_) {}
   try { db.exec("ALTER TABLE channels ADD COLUMN visibility TEXT DEFAULT 'public';"); } catch (_) {}
   try { db.exec("ALTER TABLE channel_posts ADD COLUMN game_title TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE channel_posts ADD COLUMN game_url TEXT DEFAULT '';"); } catch (_) {}
   try { db.exec("ALTER TABLE channel_posts ADD COLUMN target_channel_id INTEGER DEFAULT NULL;"); } catch (_) {}
 
-  // Migrate messages table safely if existing DB lacks 'audio' in message_type CHECK constraint
+  // Migrate messages table safely if existing DB lacks 'audio' or still contains old td_* check
   try {
     const tableInfo = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='messages'").get();
     if (tableInfo && !tableInfo.sql.includes("'audio'")) {
@@ -293,11 +277,10 @@ function initializeDatabase() {
             conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
             sender_type TEXT CHECK(sender_type IN ('user', 'admin')) NOT NULL,
             sender_id INTEGER NOT NULL,
-            message_type TEXT CHECK(message_type IN ('text', 'photo', 'video', 'audio', 'td_invite', 'td_card')) NOT NULL DEFAULT 'text',
+            message_type TEXT CHECK(message_type IN ('text', 'photo', 'video', 'audio')) NOT NULL DEFAULT 'text',
             message_text TEXT,
             media_id INTEGER REFERENCES media(id) ON DELETE SET NULL,
             audio_url TEXT DEFAULT '',
-            td_payload TEXT,
             sent_at INTEGER NOT NULL,
             delivered_at INTEGER,
             seen_at INTEGER,
@@ -305,8 +288,8 @@ function initializeDatabase() {
           );
         `);
         db.exec(`
-          INSERT INTO messages (id, conversation_id, sender_type, sender_id, message_type, message_text, media_id, audio_url, td_payload, sent_at, delivered_at, seen_at, expires_at)
-          SELECT id, conversation_id, sender_type, sender_id, message_type, message_text, media_id, COALESCE(audio_url, ''), td_payload, sent_at, delivered_at, seen_at, expires_at FROM messages_backup;
+          INSERT INTO messages (id, conversation_id, sender_type, sender_id, message_type, message_text, media_id, audio_url, sent_at, delivered_at, seen_at, expires_at)
+          SELECT id, conversation_id, sender_type, sender_id, message_type, message_text, media_id, COALESCE(audio_url, ''), sent_at, delivered_at, seen_at, expires_at FROM messages_backup;
         `);
         db.exec("DROP TABLE messages_backup;");
       })();
@@ -385,12 +368,12 @@ function initializeDatabase() {
     db.prepare(`
       INSERT INTO admin_profiles (display_name, username, bio, status, last_seen)
       VALUES 
-        ('Anesha', 'anesha', 'Hey! Let us play Truth & Dare and chat.', 'active', ?),
+        ('Anesha', 'anesha', 'Hey! Ready to chat and share fun moments.', 'active', ?),
         ('Arena Support', 'support', 'Official 24/7 Arena Games Support Desk.', 'active', ?)
     `).run(Date.now(), Date.now());
   }
 
-  // 3. Seed Default Broadcast Channels
+  // 3. Seed Default Broadcast Channel
   const existingChannels = db.prepare("SELECT COUNT(*) AS count FROM channels").get();
   if (existingChannels.count === 0) {
     const ch = db.prepare(`
@@ -402,27 +385,6 @@ function initializeDatabase() {
       INSERT INTO channel_posts (channel_id, post_type, caption, ads_enabled, required_ads)
       VALUES (?, 'text', 'Welcome to Arena Games! Stay tuned here for daily tournament announcements, updates, and rewards.', 0, 0)
     `).run(ch.lastInsertRowid);
-  }
-
-  // 4. Seed Default Truth & Dare Questions
-  const existingTD = db.prepare("SELECT COUNT(*) AS count FROM truth_dare_questions").get();
-  if (existingTD.count === 0) {
-    const insertQ = db.prepare("INSERT INTO truth_dare_questions (question_text, category, status) VALUES (?, ?, 'active')");
-    const defaults = [
-      ['What is your biggest secret?', 'truth'],
-      ['Who was your first crush?', 'truth'],
-      ['What is something you have never told anyone?', 'truth'],
-      ['Have you ever lied to get out of trouble?', 'truth'],
-      ['What is your biggest fear?', 'truth'],
-      ['Sing your favourite song right now!', 'dare'],
-      ['Send a funny voice message!', 'dare'],
-      ['Say something really nice about the other player!', 'dare'],
-      ['Send a selfie photo right now!', 'dare'],
-      ['Do your best celebrity impression in a voice note!', 'dare']
-    ];
-    db.transaction(() => {
-      for (const [text, cat] of defaults) insertQ.run(text, cat);
-    })();
   }
 }
 
