@@ -4,25 +4,12 @@ const db = require('../database');
 function initSocket(server) {
   const io = new Server(server, {
     cors: { origin: '*', methods: ['GET', 'POST'] },
+    transports: ['websocket', 'polling'],
     pingInterval: 10000,
     pingTimeout: 5000,
   });
 
   const activeSockets = new Map();
-
-  // Helper: Checks if the user currently has the app open AND is inside this exact chat
-  io.isUserActivelyViewing = function (conversationId, userId) {
-    const room = io.sockets.adapter.rooms.get(`conversation_${conversationId}`);
-    if (!room) return false;
-
-    for (const socketId of room) {
-      const s = io.sockets.sockets.get(socketId);
-      if (s && s.sessionType === 'user' && s.sessionId === parseInt(userId) && s.isAppForeground === true) {
-        return true;
-      }
-    }
-    return false;
-  };
 
   io.on('connection', (socket) => {
     socket.isAppForeground = true;
@@ -35,22 +22,23 @@ function initSocket(server) {
       socket.isAppForeground = true;
       activeSockets.set(socket.id, { type, id: parsedId });
 
-      const now = Date.now();
+      // Join personal room for guaranteed delivery
       if (type === 'user') {
-        db.prepare('UPDATE users SET last_active = CURRENT_TIMESTAMP, last_seen = ? WHERE id = ?').run(now, parsedId);
+        socket.join(`user_${parsedId}`);
+        db.prepare('UPDATE users SET last_active = CURRENT_TIMESTAMP, last_seen = ? WHERE id = ?').run(Date.now(), parsedId);
       } else if (type === 'admin') {
-        db.prepare('UPDATE admin_profiles SET last_seen = ? WHERE id = ?').run(now, parsedId);
+        socket.join('admin_panel');
+        db.prepare('UPDATE admin_profiles SET last_seen = ? WHERE id = ?').run(Date.now(), parsedId);
       }
 
-      io.emit('presence_update', { type, id: parsedId, status: 'online', last_seen: now });
+      io.emit('presence_update', { type, id: parsedId, status: 'online', last_seen: Date.now() });
     });
 
-    // 2. App Foreground / Background State (Sent from Flutter lifecycle)
     socket.on('app_state', ({ is_foreground }) => {
       socket.isAppForeground = !!is_foreground;
     });
 
-    // 3. Join & Leave 1-on-1 Conversation Rooms
+    // 2. Join & Leave 1-on-1 Conversation Rooms
     socket.on('join_conversation', ({ conversation_id }) => {
       const room = `conversation_${conversation_id}`;
       socket.join(room);
@@ -72,7 +60,7 @@ function initSocket(server) {
       socket.leave(`conversation_${conversation_id}`);
     });
 
-    // 4. Join & Leave Group Rooms (Live messages, view counts & reactions)
+    // 3. Group Rooms
     socket.on('join_group', ({ group_id }) => {
       socket.join(`group_${group_id}`);
     });
@@ -81,7 +69,7 @@ function initSocket(server) {
       socket.leave(`group_${group_id}`);
     });
 
-    // 5. Read Receipts
+    // 4. Read Receipts
     socket.on('mark_seen', ({ conversation_id, message_ids }) => {
       const now = Date.now();
       if (Array.isArray(message_ids) && message_ids.length > 0) {
@@ -98,7 +86,7 @@ function initSocket(server) {
       io.to(`conversation_${conversation_id}`).emit('messages_seen', { conversation_id, seen_at: now });
     });
 
-    // 6. Typing Indicator
+    // 5. Typing Indicator
     socket.on('typing', ({ conversation_id, is_typing }) => {
       socket.to(`conversation_${conversation_id}`).emit('user_typing', {
         conversation_id,
@@ -108,7 +96,7 @@ function initSocket(server) {
       });
     });
 
-    // 7. Disconnect
+    // 6. Disconnect
     socket.on('disconnect', () => {
       const meta = activeSockets.get(socket.id);
       if (meta) {
