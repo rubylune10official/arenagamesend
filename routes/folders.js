@@ -58,17 +58,41 @@ router.delete('/:id', verifyAdmin, (req, res) => {
   }
 });
 
-// 4. Get Items inside a specific Folder
+// 4. Get Items inside a specific Folder (Ordered #1, #2, #3 in exact sending sequence)
 router.get('/:id/items', verifyAdmin, (req, res) => {
   try {
-    const items = db.prepare('SELECT * FROM folder_items WHERE folder_id = ? ORDER BY id DESC').all(req.params.id);
+    const items = db.prepare('SELECT * FROM folder_items WHERE folder_id = ? ORDER BY id ASC').all(req.params.id);
     return res.json(items);
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
 });
 
-// 5. Upload Photo into Folder
+// 5. Add Text Message into Folder
+router.post('/:id/items/text', verifyAdmin, (req, res) => {
+  const folderId = parseInt(req.params.id);
+  const { message_text } = req.body;
+  if (!message_text || !message_text.trim()) {
+    return res.status(400).json({ error: 'Text message is required.' });
+  }
+
+  try {
+    const insert = db.prepare(`
+      INSERT INTO folder_items (folder_id, item_type, title, file_url, required_ads)
+      VALUES (?, 'text', ?, '', 0)
+    `).run(folderId, message_text.trim());
+
+    return res.status(201).json({
+      id: insert.lastInsertRowid,
+      item_type: 'text',
+      title: message_text.trim()
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// 6. Upload Photo into Folder
 router.post('/:id/items/photo', verifyAdmin, uploadFolderPhoto, (req, res) => {
   const folderId = parseInt(req.params.id);
   const { title, required_ads } = req.body;
@@ -89,7 +113,7 @@ router.post('/:id/items/photo', verifyAdmin, uploadFolderPhoto, (req, res) => {
   }
 });
 
-// 6. Add Video Link into Folder
+// 7. Add Video Link into Folder
 router.post('/:id/items/video', verifyAdmin, (req, res) => {
   const folderId = parseInt(req.params.id);
   const { title, video_url, thumbnail_url, required_ads } = req.body;
@@ -109,7 +133,7 @@ router.post('/:id/items/video', verifyAdmin, (req, res) => {
   }
 });
 
-// 7. Delete Item from Folder
+// 8. Delete Item from Folder
 router.delete('/items/:itemId', verifyAdmin, (req, res) => {
   try {
     const item = db.prepare('SELECT file_url, item_type FROM folder_items WHERE id = ?').get(req.params.itemId);
