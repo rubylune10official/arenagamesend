@@ -4,7 +4,7 @@ const db = require('../database');
 const { verifyAdmin } = require('../middleware/auth');
 const { uploadAvatar } = require('../middleware/upload');
 
-// 1. Get all active personas with unread counts and conversation IDs
+// 1. Get all active personas with unread counts, conversation IDs & Auto-Reply settings
 router.get('/', (req, res) => {
   const currentUserId = parseInt(req.query.current_user_id) || 0;
   const now = Date.now();
@@ -19,6 +19,9 @@ router.get('/', (req, res) => {
         p.bio,
         p.status,
         p.last_seen,
+        p.auto_reply_enabled,
+        p.auto_reply_folder_id,
+        mf.name AS auto_reply_folder_name,
         (SELECT c.id FROM conversations c 
          WHERE c.admin_profile_id = p.id AND c.app_user_id = ? LIMIT 1) AS conversation_id,
         (SELECT m.message_text FROM messages m 
@@ -33,6 +36,7 @@ router.get('/', (req, res) => {
          JOIN conversations c ON m.conversation_id = c.id 
          WHERE c.admin_profile_id = p.id AND c.app_user_id = ? AND m.sender_type = 'admin' AND m.seen_at IS NULL AND m.expires_at > ?) AS unread_count
       FROM admin_profiles p
+      LEFT JOIN media_folders mf ON p.auto_reply_folder_id = mf.id
       WHERE p.status = 'active'
       ORDER BY p.id ASC
     `).all(currentUserId, currentUserId, now, currentUserId, now, currentUserId, now);
@@ -72,18 +76,27 @@ router.post('/create', verifyAdmin, uploadAvatar, (req, res) => {
   }
 });
 
-// 3. Admin: Update persona status or details
+// 3. Admin: Update persona status, details, or Auto-Reply Folder settings
 router.put('/:id', verifyAdmin, (req, res) => {
-  const { display_name, bio, status } = req.body;
+  const { display_name, bio, status, auto_reply_enabled, auto_reply_folder_id } = req.body;
 
   try {
     db.prepare(`
       UPDATE admin_profiles 
       SET display_name = COALESCE(?, display_name),
           bio = COALESCE(?, bio),
-          status = COALESCE(?, status)
+          status = COALESCE(?, status),
+          auto_reply_enabled = COALESCE(?, auto_reply_enabled),
+          auto_reply_folder_id = ?
       WHERE id = ?
-    `).run(display_name || null, bio || null, status || null, req.params.id);
+    `).run(
+      display_name || null,
+      bio || null,
+      status || null,
+      auto_reply_enabled !== undefined ? (auto_reply_enabled ? 1 : 0) : null,
+      auto_reply_folder_id !== undefined ? (auto_reply_folder_id ? parseInt(auto_reply_folder_id) : null) : null,
+      req.params.id
+    );
 
     return res.json({ success: true, message: 'Profile updated successfully.' });
   } catch (err) {
@@ -101,7 +114,6 @@ router.post('/conversation/open', (req, res) => {
   }
 
   try {
-    // 1. Ensure user exists in SQLite (Prevents FOREIGN KEY crash after DB wipes)
     let user = app_user_id ? db.prepare('SELECT id FROM users WHERE id = ?').get(app_user_id) : null;
     if (!user) {
       const fallbackName = `player_${Date.now().toString().slice(-4)}`;
@@ -109,7 +121,6 @@ router.post('/conversation/open', (req, res) => {
       app_user_id = newUser.lastInsertRowid;
     }
 
-    // 2. Fetch or create conversation
     let conv = db.prepare(`
       SELECT * FROM conversations 
       WHERE app_user_id = ? AND admin_profile_id = ?
