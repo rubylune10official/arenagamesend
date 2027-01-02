@@ -87,7 +87,7 @@ router.post('/create', verifyAdmin, uploadChannelMedia, (req, res) => {
   }
 });
 
-// 4. Admin: Delete a Channel Post (and remove physical uploaded image if local)
+// 4. Admin: Delete a Channel Post
 router.delete('/posts/:postId', verifyAdmin, (req, res) => {
   const postId = parseInt(req.params.postId);
 
@@ -170,7 +170,7 @@ router.post('/:id/toggle-follow', (req, res) => {
   }
 });
 
-// 7. Get Posts for a Channel (Includes full target channel info for channel_link posts)
+// 7. Get Posts for a Channel
 router.get('/:id/posts', (req, res) => {
   const userId = parseInt(req.query.user_id) || 0;
   const channelId = parseInt(req.params.id);
@@ -199,7 +199,7 @@ router.get('/:id/posts', (req, res) => {
   }
 });
 
-// 8. Admin: Publish Post (Text, Photo, Bunny Video, Game Post, or Channel Link Post)
+// 8. Admin: Publish Post & Notify Followers with Channel Image
 router.post('/:id/posts', verifyAdmin, uploadChannelMedia, (req, res) => {
   const channelId = parseInt(req.params.id);
   const { post_type, caption, game_title, game_url, target_channel_id, bunny_video_url, ads_enabled, required_ads } = req.body;
@@ -229,7 +229,7 @@ router.post('/:id/posts', verifyAdmin, uploadChannelMedia, (req, res) => {
       parseInt(required_ads) || 0
     );
 
-    const channel = db.prepare('SELECT name FROM channels WHERE id = ?').get(channelId);
+    const channel = db.prepare('SELECT name, profile_picture FROM channels WHERE id = ?').get(channelId);
     const followers = db.prepare('SELECT user_id FROM channel_followers WHERE channel_id = ?').all(channelId);
 
     let notifBody = caption ? caption.substring(0, 60) : 'New post published!';
@@ -241,7 +241,11 @@ router.post('/:id/posts', verifyAdmin, uploadChannelMedia, (req, res) => {
         f.user_id,
         channel ? channel.name : 'Channel Update',
         notifBody,
-        { type: 'channel_post', reference_id: channelId }
+        {
+          type: 'channel_post',
+          reference_id: channelId,
+          image_url: channel ? channel.profile_picture : ''
+        }
       );
     });
 
@@ -251,7 +255,7 @@ router.post('/:id/posts', verifyAdmin, uploadChannelMedia, (req, res) => {
   }
 });
 
-// 9. Admin: Delete an Existing Channel (Cascades posts, followers, reactions & cleans up images)
+// 9. Admin: Delete an Existing Channel
 router.delete('/:id', verifyAdmin, (req, res) => {
   const channelId = parseInt(req.params.id);
 
