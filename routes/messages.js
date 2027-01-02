@@ -6,7 +6,7 @@ const { sendNotificationToUser } = require('../services/notificationService');
 const { triggerPersonaAutoReply } = require('../services/autoReplyService');
 
 function dispatchPersonaPushNotification(conv, senderId, messageType, messageText) {
-  const persona = db.prepare('SELECT display_name FROM admin_profiles WHERE id = ?').get(senderId);
+  const persona = db.prepare('SELECT display_name, profile_picture FROM admin_profiles WHERE id = ?').get(senderId);
   const personaName = persona ? persona.display_name : 'Arena Chat';
 
   let notifBody = messageText && messageText.trim() ? messageText.trim() : 'Sent you a message';
@@ -19,6 +19,7 @@ function dispatchPersonaPushNotification(conv, senderId, messageType, messageTex
     conversation_id: conv.id,
     admin_profile_id: senderId,
     profile_name: personaName,
+    image_url: persona ? persona.profile_picture : '',
   });
 }
 
@@ -267,7 +268,7 @@ router.get('/:conversation_id/sync', (req, res) => {
   }
 });
 
-// 4B. Fetch Active Messages (Auto-unlocks media for Premium Users)
+// 4B. Fetch Active Messages
 router.get('/:conversation_id', (req, res) => {
   const { conversation_id } = req.params;
   const now = Date.now();
