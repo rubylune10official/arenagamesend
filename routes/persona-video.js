@@ -38,9 +38,9 @@ router.post('/broadcast', verifyAdmin, (req, res) => {
   const expiresAt = now + (24 * 60 * 60 * 1000);
 
   try {
-    // Find all conversations for selected personas
     const conversations = db.prepare(`
-      SELECT c.id AS conv_id, c.app_user_id, c.admin_profile_id, p.display_name AS persona_name,
+      SELECT c.id AS conv_id, c.app_user_id, c.admin_profile_id,
+             p.display_name AS persona_name, p.profile_picture AS persona_avatar,
              u.is_premium, u.premium_expires_at
       FROM conversations c
       JOIN admin_profiles p ON c.admin_profile_id = p.id
@@ -109,24 +109,21 @@ router.post('/broadcast', verifyAdmin, (req, res) => {
 
     tx();
 
-    // Emit Socket.IO events & send FCM notifications
     for (const item of dispatchedPayloads) {
       if (io) {
-        io.to(`conversation_${item.conv.conv_id}`).emit('new_message', item.message);
+        io.to(`conversation_${item.conv.conv_id}`)
+          .to(`user_${item.conv.app_user_id}`)
+          .to('admin_panel')
+          .emit('new_message', item.message);
       }
 
-      const isViewing = io && typeof io.isUserActivelyViewing === 'function'
-        ? io.isUserActivelyViewing(item.conv.conv_id, item.conv.app_user_id)
-        : false;
-
-      if (!isViewing) {
-        sendNotificationToUser(item.conv.app_user_id, item.conv.persona_name, 'Sent you an exclusive video 🎥', {
-          type: 'chat_message',
-          conversation_id: item.conv.conv_id,
-          admin_profile_id: item.conv.admin_profile_id,
-          profile_name: item.conv.persona_name
-        });
-      }
+      sendNotificationToUser(item.conv.app_user_id, item.conv.persona_name, 'Sent you an exclusive video 🎥', {
+        type: 'chat_message',
+        conversation_id: item.conv.conv_id,
+        admin_profile_id: item.conv.admin_profile_id,
+        profile_name: item.conv.persona_name,
+        image_url: item.conv.persona_avatar || ''
+      });
     }
 
     return res.json({
