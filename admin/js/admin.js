@@ -2,12 +2,27 @@ let currentProfileId = 1;
 let currentConversationId = null;
 let currentAppUserId = null;
 let typingTimeout = null;
+let conversationsCache = [];
 const socket = io();
 
 window.addEventListener('DOMContentLoaded', async () => {
+  setupEnterKeyListener();
   await loadProfiles();
   setupSocket();
 });
+
+function setupEnterKeyListener() {
+  const input = document.getElementById('msgInput');
+  if (input) {
+    input.addEventListener('keydown', (e) => {
+      // Tap Enter to send; Shift + Enter for newline (if multiline)
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendTextMessage();
+      }
+    });
+  }
+}
 
 function setupSocket() {
   socket.on('connect', () => {
@@ -19,13 +34,14 @@ function setupSocket() {
 
   socket.emit('register_session', { type: 'admin', id: currentProfileId });
 
-  // Keep persona reliably marked Online while dashboard tab is open
+  // Persona Online Heartbeat
   setInterval(() => {
     if (socket.connected && currentProfileId) {
       socket.emit('admin_heartbeat', { profile_id: currentProfileId });
     }
   }, 10000);
 
+  // Incoming Live Messages
   socket.on('new_message', (msg) => {
     if (msg.conversation_id === currentConversationId) {
       renderSingleMessage(msg);
@@ -63,7 +79,7 @@ function setupSocket() {
   socket.on('user_typing', (data) => {
     if (data.conversation_id === currentConversationId && data.sender_type === 'user') {
       const indicator = document.getElementById('typingIndicator');
-      indicator.style.display = data.is_typing ? 'block' : 'none';
+      if (indicator) indicator.style.display = data.is_typing ? 'block' : 'none';
     }
   });
 
@@ -75,6 +91,7 @@ function setupSocket() {
 
 function updateActivityDisplay(status, lastSeenMs) {
   const sub = document.getElementById('userActivitySubtitle');
+  if (!sub) return;
   if (status === 'online') {
     sub.innerHTML = '<span style="color:#22c55e;">● Online</span>';
   } else {
@@ -133,35 +150,50 @@ function switchPersona(profileId) {
   currentConversationId = null;
   currentAppUserId = null;
   document.getElementById('activeUserName').innerText = 'Select a conversation';
-  document.getElementById('messageFeed').innerHTML = '';
+  document.getElementById('messageFeed').innerHTML = `
+    <div class="chat-empty-state">
+      <div style="font-size: 2rem;">💬</div>
+      <p>Choose a player from the list to view and reply to messages.</p>
+    </div>
+  `;
   document.getElementById('userActivitySubtitle').innerText = 'Offline';
 
+  backToConversations();
   socket.emit('register_session', { type: 'admin', id: currentProfileId });
   loadConversations();
 }
 
 async function loadConversations() {
-  const list = document.getElementById('conversationList');
   const res = await adminFetch(`/api/messages/conversations?profile_id=${currentProfileId}`);
   if (!res || !res.ok) return;
-  const data = await res.json();
+  conversationsCache = await res.json();
+  renderConversations(conversationsCache);
+}
 
-  if (data.length === 0) {
-    list.innerHTML = '<li style="color:#94a3b8; font-size:0.85rem;">No active user messages</li>';
+function renderConversations(listData) {
+  const list = document.getElementById('conversationList');
+  if (listData.length === 0) {
+    list.innerHTML = '<li style="color:#94a3b8; font-size:0.85rem; padding:1rem;">No active user messages</li>';
     return;
   }
 
-  list.innerHTML = data.map(c => `
-    <li class="${c.id === currentConversationId ? 'active' : ''}" onclick="openConversation(${c.id}, ${c.user_id}, '${c.username}')">
-      <div style="flex:1;">
-        <div style="font-weight:bold; color:#fff;">@${c.username}</div>
-        <div style="font-size:0.75rem; color:#94a3b8; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+  list.innerHTML = listData.map(c => `
+    <li class="${c.id === currentConversationId ? 'active' : ''}" onclick="openConversation(${c.id}, ${c.user_id}, '${c.username.replace(/'/g, "\\'")}')">
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:700; color:#fff;">@${c.username}</div>
+        <div style="font-size:0.75rem; color:#94a3b8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
           ${c.last_message || 'Sent an attachment'}
         </div>
       </div>
-      ${c.unread_count > 0 ? `<span class="badge active" style="background:#0284c7; color:#fff;">${c.unread_count}</span>` : ''}
+      ${c.unread_count > 0 ? `<span class="badge active">${c.unread_count}</span>` : ''}
     </li>
   `).join('');
+}
+
+function filterConversations() {
+  const query = (document.getElementById('convSearchInput')?.value || '').toLowerCase().trim();
+  const filtered = conversationsCache.filter(c => c.username.toLowerCase().includes(query));
+  renderConversations(filtered);
 }
 
 function openConversation(convId, userId, username) {
@@ -169,11 +201,18 @@ function openConversation(convId, userId, username) {
   currentAppUserId = userId;
   document.getElementById('activeUserName').innerText = `@${username}`;
 
+  // Mobile drawer slide to chat window
+  document.getElementById('chatWorkspace')?.classList.add('chat-open');
+
   socket.emit('join_conversation', { conversation_id: convId });
   socket.emit('mark_seen', { conversation_id: convId });
 
   fetchMessages();
   loadConversations();
+}
+
+function backToConversations() {
+  document.getElementById('chatWorkspace')?.classList.remove('chat-open');
 }
 
 async function fetchMessages() {
@@ -198,25 +237,25 @@ function renderMessageHtml(m) {
   }
 
   return `
-    <div class="message-bubble ${isOut ? 'out' : 'in'}" id="msg-${m.id}">
+    <div class="message-bubble ${isOut ? 'out' : 'in'}" id="msg-${m.id || Date.now()}">
       ${m.message_type === 'audio' && m.audio_url
-        ? `<audio controls src="${m.audio_url}" style="max-width: 240px; height: 36px; margin-bottom: 4px;"></audio>`
+        ? `<audio controls src="${m.audio_url}" style="max-width: 240px; height: 36px;"></audio>`
         : `<p>${m.message_text || ''}</p>`}
       ${m.actual_media_type === 'photo' ? `<img src="${m.file_url || m.blurred_preview_url}" class="chat-img" />` : ''}
-      ${m.actual_media_type === 'video' ? `<a href="${m.file_url}" target="_blank" style="color:#38bdf8;">Play Bunny.net Video</a>` : ''}
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-        <span class="expiry-timer">24h active</span>
-        ${isOut ? `<span class="status-indicator ${statusClass}" style="font-size:0.7rem; opacity:0.8;">${statusText}</span>` : ''}
+      ${m.actual_media_type === 'video' ? `<a href="${m.file_url}" target="_blank" style="color:#38bdf8; display:inline-block; margin-top:4px;">▶ Play Bunny.net Video</a>` : ''}
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:0.7rem; opacity:0.8;">
+        <span>24h</span>
+        ${isOut ? `<span class="status-indicator ${statusClass}">${statusText}</span>` : ''}
       </div>
     </div>
   `;
 }
 
 function renderSingleMessage(m) {
-  if (document.getElementById(`msg-${m.id}`)) return;
+  if (m.id && document.getElementById(`msg-${m.id}`)) return;
   const feed = document.getElementById('messageFeed');
   feed.insertAdjacentHTML('beforeend', renderMessageHtml(m));
-  feed.scrollTop = feed.scrollHeight;
+  feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
 }
 
 async function sendTextMessage() {
@@ -228,6 +267,15 @@ async function sendTextMessage() {
   clearTimeout(typingTimeout);
   socket.emit('typing', { conversation_id: currentConversationId, is_typing: false });
 
+  // Optimistic UI Append
+  renderSingleMessage({
+    id: 'tmp-' + Date.now(),
+    conversation_id: currentConversationId,
+    sender_type: 'admin',
+    message_text: text,
+    created_at: new Date()
+  });
+
   await adminFetch('/api/messages/send', {
     method: 'POST',
     body: JSON.stringify({
@@ -237,6 +285,24 @@ async function sendTextMessage() {
       message_text: text
     })
   });
+}
+
+function toggleMediaTray() {
+  const tray = document.getElementById('mediaTray');
+  const btn = document.getElementById('attachToggleBtn');
+  if (tray) {
+    tray.classList.toggle('collapsed-mobile');
+    btn.classList.toggle('open');
+  }
+}
+
+function toggleSidebar(forceState) {
+  const sidebar = document.getElementById('appSidebar');
+  if (forceState !== undefined) {
+    sidebar.classList.toggle('open', forceState);
+  } else {
+    sidebar.classList.toggle('open');
+  }
 }
 
 async function uploadVoiceMessage() {
@@ -253,11 +319,7 @@ async function uploadVoiceMessage() {
   formData.append('sender_type', 'admin');
   formData.append('sender_id', currentProfileId);
 
-  const res = await adminFetch('/api/messages/send-audio', {
-    method: 'POST',
-    body: formData
-  });
-
+  const res = await adminFetch('/api/messages/send-audio', { method: 'POST', body: formData });
   if (!res.ok) {
     const err = await res.json();
     alert('Failed to send voice: ' + (err.error || 'Unknown error'));
@@ -288,7 +350,7 @@ async function uploadProtectedPhoto() {
       sender_id: currentProfileId,
       message_type: 'photo',
       media_id: data.media_id,
-      message_text: ads > 0 ? `Locked Photo (${ads} Ads to unlock)` : 'Photo sent'
+      message_text: ads > 0 ? `Locked Photo (${ads} Ads)` : 'Photo sent'
     })
   });
 
@@ -297,10 +359,7 @@ async function uploadProtectedPhoto() {
 
 async function promptBunnyVideo() {
   if (!currentConversationId) return alert('Select a conversation first');
-  const url = prompt(
-    'Enter Bunny.net Video Stream URL:',
-    'https://player.mediadelivery.net/play/843795/227c2740-4ebb-4a40-ad23-8133b2e7a54b'
-  );
+  const url = prompt('Enter Bunny.net Video Stream URL:', '');
   if (!url) return;
   const ads = prompt('Required Rewarded Ads (0 to 10):', '2');
 
@@ -324,7 +383,7 @@ async function promptBunnyVideo() {
       sender_id: currentProfileId,
       message_type: 'video',
       media_id: data.media_id,
-      message_text: ads > 0 ? `Locked Video (${ads} Ads to unlock)` : 'Video sent'
+      message_text: ads > 0 ? `Locked Video (${ads} Ads)` : 'Video sent'
     })
   });
 }
