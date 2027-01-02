@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
@@ -8,7 +7,6 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="/socket.io/socket.io.js"></script>
 </head>
-
 <body>
   <div class="app-layout">
     <header class="mobile-topbar">
@@ -35,6 +33,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           Personas
         </a>
+        <a href="groups.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Groups
+        </a>
         <a href="folders.html">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           Media Folders
@@ -52,7 +54,7 @@
           Channels
         </a>
         <a href="users.html">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
           Users
         </a>
         <a href="#" class="logout-link" onclick="logout()">
@@ -63,7 +65,6 @@
     </aside>
 
     <main class="content-area chat-mode">
-      <!-- Active Persona Bar -->
       <header class="persona-bar">
         <div class="persona-switcher-wrap">
           <div class="persona-select-group">
@@ -78,7 +79,7 @@
         <div class="conv-sidebar">
           <div class="conv-header">
             <h3>Conversations</h3>
-            <input type="text" id="convSearchInput" class="conv-search" placeholder="Search player username..." oninput="filterConversations()" />
+            <input type="text" id="convSearchInput" class="conv-search" placeholder="Search player..." oninput="filterConversations()" />
           </div>
           <ul id="conversationList"></ul>
         </div>
@@ -87,7 +88,7 @@
         <div class="chat-window">
           <div class="chat-header">
             <div class="chat-header-left">
-              <button type="button" class="chat-back-btn" onclick="backToConversations()" aria-label="Back to conversations">←</button>
+              <button type="button" class="chat-back-btn" onclick="backToConversations()" aria-label="Back">←</button>
               <div class="chat-user-info">
                 <span id="activeUserName">Select a conversation</span>
                 <div id="userActivitySubtitle">Offline</div>
@@ -102,31 +103,30 @@
             </div>
           </div>
 
-          <!-- Typing Indicator -->
           <div id="typingIndicator" class="typing-indicator">User is typing...</div>
 
-          <!-- Controls & Media Tray -->
+          <!-- Composer Bar -->
           <div class="chat-composer-wrap">
             <div class="media-tray collapsed-mobile" id="mediaTray">
               <input type="file" id="audioFile" accept="audio/*" style="display:none" onchange="uploadVoiceMessage()" />
-              <button type="button" class="media-btn voice" onclick="document.getElementById('audioFile').click()">🎤 Send Voice</button>
+              <button type="button" class="media-btn" onclick="document.getElementById('audioFile').click()">🎤 Voice</button>
 
               <input type="file" id="photoFile" accept="image/*" style="display:none" onchange="uploadProtectedPhoto()" />
-              <button type="button" class="media-btn photo" onclick="document.getElementById('photoFile').click()">🖼️ Send Photo</button>
-              <select id="photoAdsCount" class="ads-select" title="Ads required to unlock photo">
-                <option value="0">Free Photo</option>
-                <option value="1">1 Ad Unlock</option>
-                <option value="2">2 Ads Unlock</option>
-                <option value="3">3 Ads Unlock</option>
-                <option value="5">5 Ads Unlock</option>
+              <button type="button" class="media-btn" onclick="document.getElementById('photoFile').click()">🖼️ Photo</button>
+              <select id="photoAdsCount" class="ads-select" title="Ads required">
+                <option value="0">Free</option>
+                <option value="1">1 Ad</option>
+                <option value="2">2 Ads</option>
+                <option value="3">3 Ads</option>
+                <option value="5">5 Ads</option>
               </select>
 
-              <button type="button" class="media-btn video" onclick="promptBunnyVideo()">🎬 Send Bunny Video</button>
+              <button type="button" class="media-btn" onclick="promptBunnyVideo()">🎬 Bunny Video</button>
             </div>
 
             <div class="chat-controls">
               <button type="button" id="attachToggleBtn" class="attach-toggle-btn" onclick="toggleMediaTray()" aria-label="Toggle attachments">+</button>
-              <input type="text" id="msgInput" placeholder="Type a message..." oninput="handleTyping()" autocomplete="off" />
+              <input type="text" id="msgInput" placeholder="Type a message (Enter to send)..." oninput="handleTyping()" autocomplete="off" />
               <button type="button" class="send-msg-btn" onclick="sendTextMessage()">Send</button>
             </div>
           </div>
@@ -138,5 +138,4 @@
   <script src="js/auth-guard.js"></script>
   <script src="js/admin.js"></script>
 </body>
-
 </html>
