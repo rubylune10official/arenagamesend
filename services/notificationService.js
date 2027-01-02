@@ -16,6 +16,26 @@ if (fs.existsSync(serviceAccountPath) && !admin.apps.length) {
   }
 }
 
+/**
+ * Resolves a relative image path (/uploads/...) into a valid public HTTPS URL for FCM
+ */
+function resolvePublicImageUrl(rawPath) {
+  if (!rawPath || typeof rawPath !== 'string') return null;
+  const trimmed = rawPath.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+    return encodeURI(trimmed);
+  }
+
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://api.rubylune.com').replace(/\/+$/, '');
+  const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return encodeURI(`${baseUrl}${cleanPath}`);
+}
+
+/**
+ * Sends a push notification with Persona / Channel / Group image (falls back to App Icon if none)
+ */
 async function sendNotificationToUser(userId, title, body, payloadData = {}) {
   const user = db.prepare('SELECT id, username, fcm_token FROM users WHERE id = ?').get(userId);
 
@@ -40,32 +60,49 @@ async function sendNotificationToUser(userId, title, body, payloadData = {}) {
     return false;
   }
 
+  const publicImageUrl = resolvePublicImageUrl(payloadData.image_url);
+
   // Firebase requires every `data` value to be a String
-  const stringData = { click_action: 'FLUTTER_NOTIFICATION_CLICK' };
+  const stringData = {
+    click_action: 'FLUTTER_NOTIFICATION_CLICK',
+    avatar_url: publicImageUrl || '',
+  };
   for (const [key, value] of Object.entries(payloadData)) {
-    if (value !== undefined && value !== null) {
+    if (value !== undefined && value !== null && key !== 'image_url') {
       stringData[key] = String(value);
     }
   }
 
   try {
-    const msgId = await admin.messaging().send({
+    const messagePayload = {
       token: user.fcm_token.trim(),
-      notification: { title, body },
+      notification: {
+        title,
+        body,
+        ...(publicImageUrl ? { imageUrl: publicImageUrl } : {}),
+      },
       android: {
         priority: 'high',
         notification: {
           sound: 'default',
           priority: 'max',
+          ...(publicImageUrl ? { imageUrl: publicImageUrl } : {}),
         },
       },
       apns: {
         payload: {
-          aps: { sound: 'default', badge: 1 },
+          aps: {
+            sound: 'default',
+            badge: 1,
+            ...(publicImageUrl ? { 'mutable-content': 1 } : {}),
+          },
         },
+        ...(publicImageUrl ? { fcmOptions: { imageUrl: publicImageUrl } } : {}),
       },
       data: stringData,
-    });
+    };
+
+    const msgId = await admin.messaging().send(messagePayload);
     console.log(`[FCM Sent] To User #${userId} (${user.username}) -> ${msgId}`);
     return true;
   } catch (error) {
@@ -100,6 +137,7 @@ async function broadcastNotificationToAll(title, body, payloadData = {}) {
     return { successCount: 0, total: usersWithTokens.length, warning: 'Firebase Admin SDK not loaded.' };
   }
 
+  const publicImageUrl = resolvePublicImageUrl(payloadData.image_url);
   const tokens = usersWithTokens.map(u => u.fcm_token.trim());
   let successCount = 0;
 
@@ -108,9 +146,24 @@ async function broadcastNotificationToAll(title, body, payloadData = {}) {
     try {
       const response = await admin.messaging().sendEachForMulticast({
         tokens: batch,
-        notification: { title, body },
-        android: { priority: 'high', notification: { sound: 'default', priority: 'max' } },
-        data: { type: 'admin_broadcast', click_action: 'FLUTTER_NOTIFICATION_CLICK' },
+        notification: {
+          title,
+          body,
+          ...(publicImageUrl ? { imageUrl: publicImageUrl } : {}),
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            sound: 'default',
+            priority: 'max',
+            ...(publicImageUrl ? { imageUrl: publicImageUrl } : {}),
+          },
+        },
+        data: {
+          type: 'admin_broadcast',
+          avatar_url: publicImageUrl || '',
+          click_action: 'FLUTTER_NOTIFICATION_CLICK',
+        },
       });
       successCount += response.successCount;
     } catch (err) {
