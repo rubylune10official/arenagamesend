@@ -8,7 +8,7 @@ function triggerPersonaAutoReply(io, conversation) {
   if (!conversation || !conversation.admin_profile_id) return;
 
   const persona = db.prepare(`
-    SELECT id, display_name, auto_reply_enabled, auto_reply_folder_id 
+    SELECT id, display_name, profile_picture, auto_reply_enabled, auto_reply_folder_id 
     FROM admin_profiles 
     WHERE id = ? AND status = 'active'
   `).get(conversation.admin_profile_id);
@@ -23,7 +23,6 @@ function triggerPersonaAutoReply(io, conversation) {
     return;
   }
 
-  // Fetch all folder items in exact creation order (#1, #2, #3...)
   const folderItems = db.prepare(`
     SELECT * FROM folder_items WHERE folder_id = ? ORDER BY id ASC
   `).all(persona.auto_reply_folder_id);
@@ -33,17 +32,14 @@ function triggerPersonaAutoReply(io, conversation) {
     return;
   }
 
-  // Check which items from this folder were already sent to this conversation
   const sentItemIds = new Set(
     db.prepare('SELECT folder_item_id FROM auto_reply_logs WHERE conversation_id = ?')
       .all(conversation.id)
       .map(r => r.folder_item_id)
   );
 
-  // Pick the next unsent item in order
   let chosenItem = folderItems.find(item => !sentItemIds.has(item.id));
 
-  // If all items in the folder have already been sent, reset logs for this conversation and start from #1
   if (!chosenItem) {
     db.prepare('DELETE FROM auto_reply_logs WHERE conversation_id = ?').run(conversation.id);
     chosenItem = folderItems[0];
@@ -54,7 +50,6 @@ function triggerPersonaAutoReply(io, conversation) {
       const sendTime = Date.now();
       const expiresAt = sendTime + (24 * 60 * 60 * 1000);
 
-      // Record that this folder item was sent
       db.prepare('INSERT INTO auto_reply_logs (conversation_id, folder_item_id, sent_at) VALUES (?, ?, ?)')
         .run(conversation.id, chosenItem.id, sendTime);
 
@@ -94,7 +89,8 @@ function triggerPersonaAutoReply(io, conversation) {
           type: 'chat_message',
           conversation_id: conversation.id,
           admin_profile_id: persona.id,
-          profile_name: persona.display_name
+          profile_name: persona.display_name,
+          image_url: persona.profile_picture || '',
         });
         return;
       }
@@ -178,7 +174,8 @@ function triggerPersonaAutoReply(io, conversation) {
         type: 'chat_message',
         conversation_id: conversation.id,
         admin_profile_id: persona.id,
-        profile_name: persona.display_name
+        profile_name: persona.display_name,
+        image_url: persona.profile_picture || '',
       });
     } catch (err) {
       console.error('[AutoReply Error]', err);
