@@ -6,36 +6,95 @@
   <title>Manage Groups | Arena Games Admin</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .user-checklist { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; max-height:220px; overflow-y:auto; margin:10px 0; padding:10px; background:var(--bg-primary); border:1px solid var(--border-color); border-radius:8px; }
-    .user-check-item { display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#fff; cursor:pointer; }
-    .user-check-item input { width:16px; height:16px; min-width:auto; flex:none; }
-    .btn-sm { border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:bold; color:#fff; margin-right:4px; }
-    .btn-blue { background:#0284c7; }
-    .btn-green { background:#22c55e; }
-    .btn-red { background:#ef4444; }
+    .user-checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 10px 0;
+      padding: 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+    .user-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-sm {
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: #fff;
+      margin-right: 4px;
+    }
+    .btn-blue { background: #0284c7; }
+    .btn-green { background: #22c55e; }
+    .btn-red { background: #ef4444; }
   </style>
 </head>
 <body>
-  <div class="mobile-topbar">
-    <button class="mobile-toggle-btn" onclick="document.getElementById('appSidebar').classList.toggle('open')">☰</button>
-    <div style="font-weight: bold; color: var(--accent-blue);">GROUPS</div>
-    <div></div>
-  </div>
-
   <div class="app-layout">
+    <header class="mobile-topbar">
+      <button type="button" class="mobile-toggle-btn" onclick="toggleSidebar()">☰</button>
+      <div class="mobile-topbar-title">GROUPS</div>
+      <div style="width: 38px;"></div>
+    </header>
+
     <aside class="sidebar" id="appSidebar">
-      <div class="logo">ARENA GAMES</div>
+      <div class="logo">
+        <span>ARENA GAMES</span>
+        <button type="button" class="sidebar-close-btn" onclick="toggleSidebar(false)">&times;</button>
+      </div>
       <nav>
-        <a href="dashboard.html">Messages</a>
-        <a href="stories.html">Stories</a>
-        <a href="profiles.html">Personas</a>
-        <a href="groups.html" class="active">Groups</a>
-        <a href="folders.html">Media Folders</a>
-        <a href="persona-video.html">Persona Video</a>
-        <a href="notifications.html">Notifications</a>
-        <a href="channels.html">Channels</a>
-        <a href="users.html">Users</a>
-        <a href="#" onclick="logout()">Logout</a>
+        <a href="dashboard.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Messages
+        </a>
+        <a href="stories.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+          Stories
+        </a>
+        <a href="profiles.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Personas
+        </a>
+        <a href="groups.html" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Groups
+        </a>
+        <a href="folders.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Media Folders
+        </a>
+        <a href="persona-video.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          Persona Video
+        </a>
+        <a href="notifications.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Notifications
+        </a>
+        <a href="channels.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Channels
+        </a>
+        <a href="users.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Users
+        </a>
+        <a href="#" class="logout-link" onclick="logout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </a>
       </nav>
     </aside>
 
@@ -44,101 +103,100 @@
         <h2>Persona-Only Broadcast Groups</h2>
       </header>
 
-      <!-- 1. CREATE GROUP + ADD REGISTERED USERS -->
-      <section class="form-card">
-        <h3>Create New Group</h3>
-        <form id="createGroupForm" onsubmit="createGroup(event)">
-          <div class="form-row">
-            <input type="text" id="groupName" placeholder="Group Name (e.g. VIP Gamers Club)" required />
-            <input type="file" id="groupPhoto" accept="image/*" />
+      <div class="page-body">
+        <!-- 1. CREATE GROUP -->
+        <section class="form-card">
+          <h3>Create New Group</h3>
+          <form id="createGroupForm" onsubmit="createGroup(event)">
+            <div class="form-row">
+              <input type="text" id="groupName" placeholder="Group Name (e.g. VIP Club)" required />
+              <input type="file" id="groupPhoto" accept="image/*" />
+            </div>
+            <div class="form-row">
+              <input type="text" id="groupDesc" placeholder="Group description (optional)..." />
+            </div>
+
+            <label style="color:#94a3b8; font-size:0.85rem; font-weight:bold;">Select Players to Add:</label>
+            <div style="margin-top:6px;">
+              <button type="button" class="btn-sm btn-blue" onclick="toggleCreateUsers(true)">Select All</button>
+              <button type="button" class="btn-sm" style="background:#334155;" onclick="toggleCreateUsers(false)">Unselect All</button>
+            </div>
+            <div id="createUsersChecklist" class="user-checklist"></div>
+
+            <button type="submit">Create Group & Add Selected Users</button>
+          </form>
+        </section>
+
+        <!-- 2. GROUPS TABLE -->
+        <section class="table-container">
+          <h3>Active Groups</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Photo</th><th>Group Name</th><th>Members</th><th>Posts</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="groupsTableBody"></tbody>
+            </table>
           </div>
-          <div class="form-row">
-            <input type="text" id="groupDesc" placeholder="Group description (optional)..." />
+        </section>
+
+        <!-- 3. MANAGE GROUP MEMBERS -->
+        <section class="table-container" id="membersSection" style="display:none;">
+          <h3 id="membersSectionTitle">Manage Members</h3>
+          <div id="manageUsersChecklist" class="user-checklist" style="max-height:300px;"></div>
+          <button class="btn-sm btn-green" style="padding:10px 18px; margin-top:10px;" onclick="saveGroupMembers()">Add Selected to Group</button>
+          <div id="currentMembersList" style="margin-top:1rem;"></div>
+        </section>
+
+        <!-- 4. SEND GROUP MESSAGE -->
+        <section class="form-card" id="postMessageSection">
+          <h3>Send Message to Group</h3>
+          <form id="groupMsgForm" onsubmit="sendGroupMessage(event)">
+            <div class="form-row">
+              <select id="postGroupSelect" onchange="loadGroupMessages()" required></select>
+              <select id="postPersonaSelect" required></select>
+              <select id="postMsgType" onchange="toggleMsgFields(this.value)">
+                <option value="text">Text Only</option>
+                <option value="photo">Photo</option>
+                <option value="video">Bunny.net Video</option>
+                <option value="text_photo_link">Text + Photo + External Link</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <input type="text" id="msgText" placeholder="Enter message text..." />
+              <input type="number" id="msgAds" placeholder="Ads to Unlock (0 = Free)" value="0" min="0" max="10" />
+            </div>
+
+            <div class="form-row" id="msgPhotoRow" style="display:none;">
+              <input type="file" id="msgPhotoFile" accept="image/*" />
+            </div>
+
+            <div class="form-row" id="msgVideoRow" style="display:none;">
+              <input type="url" id="msgVideoUrl" placeholder="https://player.mediadelivery.net/play/..." />
+            </div>
+
+            <div class="form-row" id="msgLinkRow" style="display:none;">
+              <input type="url" id="msgLinkUrl" placeholder="External URL (https://...)" />
+              <input type="text" id="msgLinkBtnText" placeholder="Button Label (e.g. Play Now)" value="Open Link" />
+            </div>
+
+            <button type="submit">Broadcast to Group</button>
+          </form>
+
+          <div style="margin-top:1.5rem;">
+            <h4>Recent Group Messages</h4>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>Persona</th><th>Type</th><th>Content</th><th>Views</th><th>Reactions</th><th>Action</th></tr>
+                </thead>
+                <tbody id="groupMessagesBody"></tbody>
+              </table>
+            </div>
           </div>
-
-          <label style="color:#94a3b8; font-size:0.85rem; font-weight:bold;">
-            Select Registered Users to Add to Group:
-          </label>
-          <div style="margin-top:6px;">
-            <button type="button" class="btn-sm btn-blue" onclick="toggleCreateUsers(true)">Select All</button>
-            <button type="button" class="btn-sm" style="background:#334155;" onclick="toggleCreateUsers(false)">Unselect All</button>
-          </div>
-          <div id="createUsersChecklist" class="user-checklist"></div>
-
-          <button type="submit">Create Group & Add Selected Users</button>
-        </form>
-      </section>
-
-      <!-- 2. EXISTING GROUPS TABLE -->
-      <section class="table-container">
-        <h3>Created Groups</h3>
-        <table>
-          <thead>
-            <tr><th>Photo</th><th>Group Name</th><th>Members</th><th>Posts</th><th>Actions</th></tr>
-          </thead>
-          <tbody id="groupsTableBody"></tbody>
-        </table>
-      </section>
-
-      <!-- 3. MANAGE GROUP MEMBERS (Appears when "Manage Users" clicked) -->
-      <section class="table-container" id="membersSection" style="display:none;">
-        <h3 id="membersSectionTitle">Manage Members</h3>
-        <div id="manageUsersChecklist" class="user-checklist" style="max-height:300px;"></div>
-        <button class="btn-sm btn-green" style="padding:10px 18px; margin-top:10px;" onclick="saveGroupMembers()">Add Selected Users to Group</button>
-        <div id="currentMembersList" style="margin-top:1rem;"></div>
-      </section>
-
-      <!-- 4. SEND MESSAGE TO GROUP AS SELECTED PERSONA -->
-      <section class="form-card" id="postMessageSection">
-        <h3>Send Message to Group (As Selected Persona)</h3>
-        <form id="groupMsgForm" onsubmit="sendGroupMessage(event)">
-          <div class="form-row">
-            <select id="postGroupSelect" onchange="loadGroupMessages()" required></select>
-            <select id="postPersonaSelect" required></select>
-            <select id="postMsgType" onchange="toggleMsgFields(this.value)">
-              <option value="text">Text Only</option>
-              <option value="photo">Photo</option>
-              <option value="video">Bunny.net Video</option>
-              <option value="text_photo_link">Text + Photo + External Link</option>
-            </select>
-          </div>
-
-          <div class="form-row">
-            <input type="text" id="msgText" placeholder="Enter message text..." />
-            <input type="number" id="msgAds" placeholder="Ads to Unlock (0 = Free)" value="0" min="0" max="10" style="max-width:200px;" />
-          </div>
-
-          <!-- Photo Upload (For photo & text_photo_link) -->
-          <div class="form-row" id="msgPhotoRow" style="display:none;">
-            <label style="color:#94a3b8; font-size:0.85rem; width:100%;">Upload Photo:</label>
-            <input type="file" id="msgPhotoFile" accept="image/*" />
-          </div>
-
-          <!-- Bunny.net Video Link -->
-          <div class="form-row" id="msgVideoRow" style="display:none;">
-            <input type="url" id="msgVideoUrl" placeholder="https://player.mediadelivery.net/play/..." />
-          </div>
-
-          <!-- External Link Inputs (For text_photo_link) -->
-          <div class="form-row" id="msgLinkRow" style="display:none;">
-            <input type="url" id="msgLinkUrl" placeholder="External Link URL (https://...)" />
-            <input type="text" id="msgLinkBtnText" placeholder="Button Label (e.g. Open Website / Play Now)" value="Open Link" />
-          </div>
-
-          <button type="submit">Send Group Message</button>
-        </form>
-
-        <!-- Group Messages Preview & Stats -->
-        <div style="margin-top:1.5rem;">
-          <h4>Recent Group Messages (Live Views & Reactions)</h4>
-          <table style="margin-top:0.5rem;">
-            <thead>
-              <tr><th>Persona</th><th>Type</th><th>Message / Media</th><th>Views</th><th>Reactions</th><th>Action</th></tr>
-            </thead>
-            <tbody id="groupMessagesBody"></tbody>
-          </table>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   </div>
 
@@ -146,6 +204,12 @@
   <script>
     let allUsers = [];
     let managingGroupId = null;
+
+    function toggleSidebar(forceState) {
+      const sidebar = document.getElementById('appSidebar');
+      if (forceState !== undefined) sidebar.classList.toggle('open', forceState);
+      else sidebar.classList.toggle('open');
+    }
 
     async function initPage() {
       await loadRegisteredUsers();
@@ -157,11 +221,10 @@
       const res = await adminFetch('/api/users');
       if (!res || !res.ok) return;
       allUsers = await res.json();
-
       document.getElementById('createUsersChecklist').innerHTML = allUsers.map(u => `
         <label class="user-check-item">
           <input type="checkbox" class="create-user-cb" value="${u.id}" />
-          <span>@${u.username} (#${u.id})</span>
+          <span>@${u.username}</span>
         </label>
       `).join('');
     }
@@ -196,8 +259,8 @@
           <td>${g.member_count} users</td>
           <td>${g.message_count} posts</td>
           <td>
-            <button class="btn-sm btn-green" onclick="openManageMembers(${g.id}, '${g.name.replace(/'/g, "\\'")}')">Manage Users</button>
-            <button class="btn-sm btn-blue" onclick="selectGroupForPost(${g.id})">Send Message</button>
+            <button class="btn-sm btn-green" onclick="openManageMembers(${g.id}, '${g.name.replace(/'/g, "\\'")}')">Manage</button>
+            <button class="btn-sm btn-blue" onclick="selectGroupForPost(${g.id})">Message</button>
             <button class="btn-sm btn-red" onclick="deleteGroup(${g.id})">Delete</button>
           </td>
         </tr>
@@ -209,7 +272,6 @@
     async function createGroup(e) {
       e.preventDefault();
       const selectedUsers = Array.from(document.querySelectorAll('.create-user-cb:checked')).map(cb => parseInt(cb.value));
-
       const formData = new FormData();
       formData.append('name', document.getElementById('groupName').value.trim());
       formData.append('description', document.getElementById('groupDesc').value.trim());
@@ -220,7 +282,7 @@
 
       const res = await adminFetch('/api/groups/create', { method: 'POST', body: formData });
       if (res && res.ok) {
-        alert('Group created and selected users added!');
+        alert('Group created successfully!');
         document.getElementById('createGroupForm').reset();
         loadGroups();
       } else {
@@ -232,7 +294,7 @@
     async function openManageMembers(groupId, groupName) {
       managingGroupId = groupId;
       document.getElementById('membersSection').style.display = 'block';
-      document.getElementById('membersSectionTitle').innerText = `Manage Users in "${groupName}"`;
+      document.getElementById('membersSectionTitle').innerText = `Manage Members in "${groupName}"`;
 
       const res = await adminFetch(`/api/groups/${groupId}/members`);
       const users = await res.json();
@@ -242,7 +304,7 @@
           <input type="checkbox" class="add-member-cb" value="${u.id}" />
           <span>@${u.username}</span>
         </label>
-      `).join('') || '<p style="color:#94a3b8;">All registered users are already in this group.</p>';
+      `).join('') || '<p style="color:#94a3b8;">All users are in this group.</p>';
 
       const currentMembers = users.filter(u => u.is_member > 0);
       document.getElementById('currentMembersList').innerHTML = `
@@ -260,13 +322,13 @@
 
     async function saveGroupMembers() {
       const ids = Array.from(document.querySelectorAll('.add-member-cb:checked')).map(cb => parseInt(cb.value));
-      if (ids.length === 0) return alert('Select at least one user to add.');
+      if (ids.length === 0) return alert('Select at least one user.');
 
       await adminFetch(`/api/groups/${managingGroupId}/members`, {
         method: 'POST',
         body: JSON.stringify({ user_ids: ids })
       });
-      openManageMembers(managingGroupId, document.getElementById('membersSectionTitle').innerText.replace('Manage Users in ', ''));
+      openManageMembers(managingGroupId, document.getElementById('membersSectionTitle').innerText.replace('Manage Members in ', ''));
       loadGroups();
     }
 
@@ -293,8 +355,6 @@
       const groupId = document.getElementById('postGroupSelect').value;
       const personaId = document.getElementById('postPersonaSelect').value;
       const type = document.getElementById('postMsgType').value;
-
-      if (!groupId || !personaId) return alert('Select a group and persona.');
 
       const formData = new FormData();
       formData.append('sender_profile_id', personaId);
@@ -338,25 +398,22 @@
         <tr>
           <td><strong>${m.persona_name}</strong></td>
           <td><span class="badge active">${m.message_type}</span></td>
-          <td>
-            ${m.message_text || ''}
-            ${m.link_url ? `<br/><a href="${m.link_url}" target="_blank" style="color:#38bdf8;">${m.link_url}</a>` : ''}
-          </td>
+          <td>${m.message_text || ''}</td>
           <td>👁 ${m.views_count}</td>
-          <td>👍 ${m.like_count} • ❤️ ${m.love_count} • 😡 ${m.angry_count}</td>
+          <td>👍 ${m.like_count} • ❤️ ${m.love_count}</td>
           <td><button class="btn-sm btn-red" onclick="deleteGroupMessage(${m.id})">Delete</button></td>
         </tr>
       `).join('');
     }
 
     async function deleteGroupMessage(msgId) {
-      if (!confirm('Delete this group message?')) return;
+      if (!confirm('Delete this message?')) return;
       await adminFetch(`/api/groups/messages/${msgId}`, { method: 'DELETE' });
       loadGroupMessages();
     }
 
     async function deleteGroup(id) {
-      if (!confirm('Delete this group and all its messages?')) return;
+      if (!confirm('Delete this group?')) return;
       await adminFetch(`/api/groups/${id}`, { method: 'DELETE' });
       loadGroups();
     }
