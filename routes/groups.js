@@ -7,11 +7,7 @@ const { verifyAdmin } = require('../middleware/auth');
 const { uploadGroupPhoto, uploadGroupMsgMedia } = require('../middleware/upload');
 const { sendNotificationToUser } = require('../services/notificationService');
 
-// ==========================================
-// 1. ADMIN & DISCOVERY ROUTES (Static paths first)
-// ==========================================
-
-// Admin: List all groups with member & message counts
+// 1. Admin: List all groups
 router.get('/admin/list', verifyAdmin, (req, res) => {
   try {
     const groups = db.prepare(`
@@ -27,7 +23,7 @@ router.get('/admin/list', verifyAdmin, (req, res) => {
   }
 });
 
-// Admin: Create Group + Add Selected Registered Users
+// 2. Admin: Create Group + Add Selected Registered Users
 router.post('/create', verifyAdmin, uploadGroupPhoto, (req, res) => {
   const { name, description, user_ids } = req.body;
   if (!name || !name.trim()) {
@@ -71,7 +67,7 @@ router.post('/create', verifyAdmin, uploadGroupPhoto, (req, res) => {
   }
 });
 
-// Mobile: Get ONLY groups the current user has joined
+// 3. Mobile: Get ONLY groups the current user has joined
 router.get('/my-groups', (req, res) => {
   const userId = parseInt(req.query.user_id) || 0;
   if (!userId) return res.json([]);
@@ -95,7 +91,7 @@ router.get('/my-groups', (req, res) => {
   }
 });
 
-// Admin: Delete a Group Message
+// 4. Admin: Delete a Group Message
 router.delete('/messages/:msgId', verifyAdmin, (req, res) => {
   const msgId = parseInt(req.params.msgId);
   try {
@@ -118,7 +114,7 @@ router.delete('/messages/:msgId', verifyAdmin, (req, res) => {
   }
 });
 
-// Mobile: Record Unique View on Group Message
+// 5. Mobile: Record Unique View on Group Message
 router.post('/messages/:msgId/view', (req, res) => {
   const msgId = parseInt(req.params.msgId);
   const userId = parseInt(req.body.user_id);
@@ -142,11 +138,11 @@ router.post('/messages/:msgId/view', (req, res) => {
   }
 });
 
-// Mobile: React to Group Message (like, love, angry)
+// 6. Mobile: React to Group Message (like, love, angry)
 router.post('/messages/:msgId/react', (req, res) => {
   const msgId = parseInt(req.params.msgId);
   const userId = parseInt(req.body.user_id);
-  const { reaction_type } = req.body; // 'like' | 'love' | 'angry'
+  const { reaction_type } = req.body;
 
   if (!userId || !['like', 'love', 'angry'].includes(reaction_type)) {
     return res.status(400).json({ error: 'Valid user_id and reaction_type (like, love, angry) required.' });
@@ -195,7 +191,7 @@ router.post('/messages/:msgId/react', (req, res) => {
   }
 });
 
-// Mobile: Verify Rewarded Ad for Locked Group Photo/Video
+// 7. Mobile: Verify Rewarded Ad for Locked Group Photo/Video
 router.post('/messages/:msgId/verify-ad', (req, res) => {
   const msgId = parseInt(req.params.msgId);
   const userId = parseInt(req.body.user_id);
@@ -227,11 +223,7 @@ router.post('/messages/:msgId/verify-ad', (req, res) => {
   }
 });
 
-// ==========================================
-// 2. SPECIFIC GROUP ROUTES (/:id)
-// ==========================================
-
-// Admin: Get all registered users and whether they are in this group
+// 8. Admin: Get Members List
 router.get('/:id/members', verifyAdmin, (req, res) => {
   const groupId = parseInt(req.params.id);
   try {
@@ -247,7 +239,7 @@ router.get('/:id/members', verifyAdmin, (req, res) => {
   }
 });
 
-// Admin: Add User(s) to Group
+// 9. Admin: Add User(s) to Group
 router.post('/:id/members', verifyAdmin, (req, res) => {
   const groupId = parseInt(req.params.id);
   const { user_ids } = req.body;
@@ -264,7 +256,7 @@ router.post('/:id/members', verifyAdmin, (req, res) => {
   }
 });
 
-// Admin: Remove User from Group
+// 10. Admin: Remove User from Group
 router.delete('/:id/members/:userId', verifyAdmin, (req, res) => {
   try {
     db.prepare('DELETE FROM group_members WHERE group_id = ? AND user_id = ?').run(req.params.id, req.params.userId);
@@ -274,7 +266,7 @@ router.delete('/:id/members/:userId', verifyAdmin, (req, res) => {
   }
 });
 
-// Mobile: User Leaves Group
+// 11. Mobile: User Leaves Group
 router.post('/:id/leave', (req, res) => {
   const groupId = parseInt(req.params.id);
   const userId = parseInt(req.body.user_id);
@@ -288,7 +280,7 @@ router.post('/:id/leave', (req, res) => {
   }
 });
 
-// Mobile & Admin: Get Group Messages (Includes views, reactions, persona info, & unlock status)
+// 12. Mobile & Admin: Get Group Messages
 router.get('/:id/messages', (req, res) => {
   const groupId = parseInt(req.params.id);
   const userId = parseInt(req.query.user_id) || 0;
@@ -336,7 +328,7 @@ router.get('/:id/messages', (req, res) => {
   }
 });
 
-// Admin: Send Message into Group as Selected Persona
+// 13. Admin: Send Message into Group & Notify Members with Group Photo (or Persona Photo)
 router.post('/:id/messages', verifyAdmin, uploadGroupMsgMedia, (req, res) => {
   const groupId = parseInt(req.params.id);
   const { sender_profile_id, message_type, message_text, bunny_video_url, link_url, link_button_text, required_ads } = req.body;
@@ -372,7 +364,7 @@ router.post('/:id/messages', verifyAdmin, uploadGroupMsgMedia, (req, res) => {
     );
 
     const persona = db.prepare('SELECT display_name, profile_picture FROM admin_profiles WHERE id = ?').get(sender_profile_id);
-    const group = db.prepare('SELECT name FROM groups WHERE id = ?').get(groupId);
+    const group = db.prepare('SELECT name, photo_url FROM groups WHERE id = ?').get(groupId);
 
     const msgPayload = {
       id: insert.lastInsertRowid,
@@ -400,18 +392,23 @@ router.post('/:id/messages', verifyAdmin, uploadGroupMsgMedia, (req, res) => {
       io.to(`group_${groupId}`).emit('new_group_message', msgPayload);
     }
 
-    // Notify all group members via FCM
     const members = db.prepare('SELECT user_id FROM group_members WHERE group_id = ?').all(groupId);
     const preview = message_type === 'photo' ? 'Sent a photo 📷'
       : message_type === 'video' ? 'Sent a video 🎥'
       : (message_text || 'Sent a new post');
+
+    const notifImage = (group && group.photo_url) ? group.photo_url : (persona ? persona.profile_picture : '');
 
     members.forEach(m => {
       sendNotificationToUser(
         m.user_id,
         group ? `${group.name}` : 'Group Update',
         `${msgPayload.persona_name}: ${preview}`,
-        { type: 'group_message', group_id: groupId }
+        {
+          type: 'group_message',
+          group_id: groupId,
+          image_url: notifImage
+        }
       );
     });
 
@@ -421,7 +418,7 @@ router.post('/:id/messages', verifyAdmin, uploadGroupMsgMedia, (req, res) => {
   }
 });
 
-// Admin: Delete Existing Group
+// 14. Admin: Delete Existing Group
 router.delete('/:id', verifyAdmin, (req, res) => {
   const groupId = parseInt(req.params.id);
   try {
